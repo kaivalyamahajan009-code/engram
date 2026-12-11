@@ -102,7 +102,7 @@ export function AppShell({
             {!sidebarCollapsed && (
               <div className="min-w-0">
                 <div className="truncate text-[14px] font-semibold tracking-tight text-primary">
-                  Cortex MCP
+                  Engram MCP
                 </div>
                 <div className="truncate text-[10px] font-medium uppercase tracking-wider text-muted">
                   Memory Control Plane

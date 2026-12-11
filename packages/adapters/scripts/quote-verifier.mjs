@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Cortex MCP — Tier-2a Zero-LLM Verbatim User-Quote Verifier
+ * Engram MCP — Tier-2a Zero-LLM Verbatim User-Quote Verifier
  *
  * Verifies that a quote claimed by an agent actually appears verbatim inside a
  * user-authored turn of a local transcript JSONL (never assistant/tool output),

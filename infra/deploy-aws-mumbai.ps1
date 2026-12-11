@@ -1,6 +1,6 @@
-﻿<#
+<#
 .SYNOPSIS
-  Provision & bootstrap Cortex MCP on AWS Mumbai (ap-south-1) with Tailscale Serve.
+  Provision & bootstrap Engram MCP on AWS Mumbai (ap-south-1) with Tailscale Serve.
 .DESCRIPTION
   Creates an AWS Lightsail (2GB RAM, ap-south-1) or EC2 Graviton t4g.small instance,
   installs Docker + Tailscale, locks inbound ports (zero public HTTP/admin ports),
@@ -99,7 +99,7 @@ Write-Host @"
        cd /opt/cortex-mcp
        docker compose -f infra/docker-compose.prod.yml up -d --build
        sudo tailscale serve --bg http://127.0.0.1:8787
-  4. Open your private Cortex Dashboard at:
+  4. Open your private Engram Dashboard at:
        https://cortex.<your-tailnet>.ts.net/app/
   5. Your MCP endpoint for all 6 agents is:
        https://cortex.<your-tailnet>.ts.net/mcp

@@ -1,12 +1,12 @@
-# Cortex MCP
+# Engram
 
 **Shared memory for the coding agents you use, across projects and sessions.**
 
-Cortex is a self-hosted memory server with a web dashboard. Connect your agents through the Model Context Protocol (MCP), and they can save decisions, look up earlier work, remember your preferences, and leave tasks for the next session. Each agent gets its own access token. PostgreSQL stores the memories, so they survive a closed terminal or a switch between tools.
+Engram is a self-hosted memory server with a web dashboard. Connect your agents through the Model Context Protocol (MCP), and they can save decisions, look up earlier work, remember your preferences, and leave tasks for the next session. Each agent gets its own access token. PostgreSQL stores the memories, so they survive a closed terminal or a switch between tools.
 
-For example, you and Claude Code decide that an import job should retry once because its upstream feed sometimes stalls. Claude saves the decision and leaves a reminder to test the timeout path. The next day, you open the repository in Codex. Cortex can supply the reason for the retry, the relevant project notes, and the unfinished test.
+For example, you and Claude Code decide that an import job should retry once because its upstream feed sometimes stalls. Claude saves the decision and leaves a reminder to test the timeout path. The next day, you open the repository in Codex. Engram can supply the reason for the retry, the relevant project notes, and the unfinished test.
 
-| What you want to remember | What Cortex does with it |
+| What you want to remember | What Engram does with it |
 | --- | --- |
 | “Why did we build it this way?” | Stores decisions with context, evidence and history so another session can retrieve the reasoning. |
 | “Where did we leave off?” | Saves session summaries and open tasks, then includes relevant work in the next project briefing. |
@@ -15,11 +15,11 @@ For example, you and Claude Code decide that an import job should retry once bec
 | “Keep important lessons available.” | Uses importance, trust, recency and feedback to rank memories. |
 | “Show me what my agents know.” | Provides a dashboard for inspecting records, reviewing proposals, browsing relationships and deleting memories. |
 
-Jump to [architecture](#architecture), [memory and recall](#how-recall-works), [the dashboard](#the-observatory-dashboard), or [setup](#run-cortex-locally).
+Jump to [architecture](#architecture), [memory and recall](#how-recall-works), [the dashboard](#the-observatory-dashboard), or [setup](#run-engram-locally).
 
 ## Architecture
 
-![Cortex architecture showing coding clients, the dashboard, authentication and policy, memory operations, the background worker, PostgreSQL and optional model calls.](docs/architecture.png)
+![Engram architecture showing coding clients, the dashboard, authentication and policy, memory operations, the background worker, PostgreSQL and optional model calls.](docs/architecture.png)
 
 The server exposes an MCP endpoint at `/mcp` and serves the **Observatory** dashboard at `/app/`. Agents use five core tools. The dashboard uses an authenticated administration API. Both operate on the same records through the memory store.
 
@@ -37,7 +37,7 @@ The repository includes setup snippets for Claude Code, Codex, Cursor, OpenCode,
 
 ![Sequence diagram showing Claude Code opening a context, saving a decision and wrapping a session, followed by Codex opening its own context and retrieving that decision.](docs/agent-handoff.png)
 
-1. **Open the project.** The agent calls `memory_context` with a repository identity and its current task. Cortex returns a signed `ctx` handle, a briefing, pending conflicts and open tasks.
+1. **Open the project.** The agent calls `memory_context` with a repository identity and its current task. Engram returns a signed `ctx` handle, a briefing, pending conflicts and open tasks.
 2. **Look up earlier work.** The agent calls `memory_recall` when an answer depends on previous decisions or events. Results include memory IDs, scope and trust labels.
 3. **Save useful information.** The agent calls `memory_save` with a short fact, decision or procedure and enough context to explain when it applies. Writes pass through scope checks, redaction, duplicate detection and review rules.
 4. **Leave a handoff.** The agent calls `memory_wrap` with what happened, decisions made and next steps. It can also identify memories it used or found wrong.
@@ -55,7 +55,7 @@ Project identity can come from an explicit project reference, a normalized Git r
 | `memory_wrap` | “Save the session and what remains.” | Episode, decisions and prospective tasks, plus feedback on used or incorrect memories. |
 | `memory_revise` | “Correct this record.” | Correction, invalidation, pin/unpin, merge or scoped forgetting, subject to permissions. |
 
-Here are example tool arguments for saving the retry decision. Substitute the `ctx` returned by `memory_context`. Keep `client_op_id` stable when retrying the same write so Cortex can recognize it.
+Here are example tool arguments for saving the retry decision. Substitute the `ctx` returned by `memory_context`. Keep `client_op_id` stable when retrying the same write so Engram can recognize it.
 
 ```json
 {
@@ -78,7 +78,7 @@ The complete input and output schemas live alongside the tool definitions. [Tool
 
 ## What a memory contains
 
-A memory has content, context, kind, scope, source information and a lifecycle status. It also tracks importance, confidence, strength and stability. These fields let Cortex distinguish a recent task update from a durable preference or a procedure worth keeping.
+A memory has content, context, kind, scope, source information and a lifecycle status. It also tracks importance, confidence, strength and stability. These fields let Engram distinguish a recent task update from a durable preference or a procedure worth keeping.
 
 ### Five memory tiers
 
@@ -108,7 +108,7 @@ Agent tokens constrain workspaces and maximum write scope. Isolated projects sup
 
 ![Retrieval pipeline showing six candidate channels, weighted reciprocal rank fusion, memory priors, diversity selection and bounded results.](docs/retrieval.png)
 
-Cortex combines several ways of finding a record. PostgreSQL provides vector search, full-text indexes and trigram matching. Entity relationships add another route to relevant memories. Task triggers and timestamps help retrieve unfinished and recent work.
+Engram combines several ways of finding a record. PostgreSQL provides vector search, full-text indexes and trigram matching. Entity relationships add another route to relevant memories. Task triggers and timestamps help retrieve unfinished and recent work.
 
 | Channel | What it contributes |
 | --- | --- |
@@ -136,7 +136,7 @@ When an API key is configured, query-based lookup can call the embedding model. 
 
 ## How memories fade and strengthen
 
-Cortex gives recent working memory a short-lived boost and gives durable records a slower decay curve. Initial stability reflects the memory's kind and importance.
+Engram gives recent working memory a short-lived boost and gives durable records a slower decay curve. Initial stability reflects the memory's kind and importance.
 
 ![Charts computed from the kernel showing the 72-hour working-memory signal, long-term retrievability for three memory kinds, and the effect of five feedback signals on stability.](docs/memory-curves.png)
 
@@ -166,7 +166,7 @@ The data consolidation pass and basic card rebuilds work locally. Model calls us
 
 **Human review controls broader sharing.** Agent writes to global or workspace scope require review, as do preferences, personal facts and several other sensitive memory kinds. Suspicious instruction-like content and disputed records also enter review. The dashboard supports approval, editing and rejection. Review decisions produce telemetry that could support a future model-training workflow. [Write placement](packages/kernel/src/placement.ts)
 
-**Historical queries have two dates.** `as_of` asks what was valid at a given time. `known_at` selects the saved version available at a given time. For example, a deployment location might have changed on March 1 but only been recorded on March 4. These fields help inspect the change and when Cortex learned about it. [Historical recall](packages/db/src/engine.ts)
+**Historical queries have two dates.** `as_of` asks what was valid at a given time. `known_at` selects the saved version available at a given time. For example, a deployment location might have changed on March 1 but only been recorded on March 4. These fields help inspect the change and when Engram learned about it. [Historical recall](packages/db/src/engine.ts)
 
 **Deletion leaves a suppression record.** A forget operation removes memory payloads and related derived data within its boundary, advances a deletion generation, and records hashes used to detect reintroduced content. Worker writes check generation fences. A suppression replay can be run after restoring data. External backups and copies follow their own retention policies. [Suppression logic](packages/kernel/src/suppression.ts) · [Store implementation](packages/db/src/engine.ts)
 
@@ -185,15 +185,15 @@ The dashboard provides six views over the same memory service used by the agents
 | Agents & Setup | Mint tokens, constrain access, revoke or quarantine an installation, and copy client configurations. |
 | Forget & Audit | Preview and execute forgetting, inspect the deletion ledger, replay suppressions and adjust settings. |
 
-The login page also has an **Interactive Preview** backed by browser sample data. **Sign in to Live Server** connects the dashboard to the running Cortex service.
+The login page also has an **Interactive Preview** backed by browser sample data. **Sign in to Live Server** connects the dashboard to the running Engram service.
 
-## Run Cortex locally
+## Run Engram locally
 
 Install Bun, clone the repository, then run the following from its root. The example uses PowerShell and starts a local in-memory server with sample data. Records reset when that process stops.
 
 ```powershell
-git clone https://github.com/kaivalyamahajan009-code/cortex-mcp.git
-cd cortex-mcp
+git clone https://github.com/kaivalyamahajan009-code/engram.git
+cd engram
 bun install --frozen-lockfile
 bun run build:dashboard
 $env:HOST = "127.0.0.1"
@@ -208,8 +208,8 @@ Open `http://127.0.0.1:8787/app/`, enter `local-preview`, and choose **Sign in t
 
 1. Open **Agents & Setup** and mint a separate token for each client. Give the clients access to the same workspace.
 2. Copy the generated configuration into that client's MCP settings. For local use, the endpoint is `http://127.0.0.1:8787/mcp`.
-3. Add the suggested session instructions so the agent knows when to call Cortex. Reopen or reload the client as needed to load its MCP configuration.
-4. Open the same repository in two clients. Ask the first to save the import retry decision from the example, then ask the second to recall it using Cortex.
+3. Add the suggested session instructions so the agent knows when to call Engram. Reopen or reload the client as needed to load its MCP configuration.
+4. Open the same repository in two clients. Ask the first to save the import retry decision from the example, then ask the second to recall it using Engram.
 
 An optional Git activity hook records commits, changed files and session handoffs. Configure its endpoint, token and workspace through the environment variables documented in the script. [Git activity hook](packages/adapters/scripts/git-episode-hook.mjs) · [Client configuration generator](packages/adapters/scripts/setup-clients.mjs)
 
@@ -217,7 +217,9 @@ An optional Git activity hook records commits, changed files and session handoff
 
 ### Persistent storage and hosting
 
-Use PostgreSQL with `vector`, `pg_trgm` and `pgcrypto` for persistent data. The included local Compose stack uses PostgreSQL 17 with pgvector. The production Compose file runs Cortex against an external database and publishes its HTTP port on the host loopback interface.
+Use PostgreSQL with `vector`, `pg_trgm` and `pgcrypto` for persistent data. The included local Compose stack uses PostgreSQL 17 with pgvector. The production Compose file runs Engram against an external database and publishes its HTTP port on the host loopback interface.
+
+Deployment settings use the `CORTEX_*` prefix, and internal workspace packages use `@cortex/*`. These identifiers support existing installations.
 
 1. Copy `.env.example` to `.env` and fill in the database connections, master secret and dashboard password. Set `CORTEX_USE_MEMORY_STORE=false` for persistent storage.
 2. Apply the SQL migrations using `bun run migrate` with `DATABASE_DIRECT_URL` pointing to a migration-capable connection. Configure the restricted `cortex_app` runtime role for application traffic.

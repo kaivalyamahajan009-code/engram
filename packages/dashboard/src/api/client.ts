@@ -317,7 +317,7 @@ export interface AuthProbeResult {
 /**
  * Typed client for the dashboard REST surface (`/api/v1/*`, CONTRACTS.md §3).
  * In "preview" mode every call is served by the in-browser InteractivePreviewStore
- * so the dashboard is fully usable without a running Cortex server.
+ * so the dashboard is fully usable without a running Engram server.
  */
 export class CortexApiClient {
   mode: AppMode = "preview"

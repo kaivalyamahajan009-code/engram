@@ -1,5 +1,5 @@
 # ==============================================================================
-# Cortex MCP — Multi-Stage Production Dockerfile (ARM64 Graviton + x86_64)
+# Engram MCP — Multi-Stage Production Dockerfile (ARM64 Graviton + x86_64)
 # ==============================================================================
 FROM oven/bun:1.2-alpine AS builder
 WORKDIR /app

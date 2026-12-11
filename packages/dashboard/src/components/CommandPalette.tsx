@@ -365,7 +365,7 @@ export function CommandPalette({
               <kbd className="font-mono">↵</kbd> Open
             </span>
           </div>
-          <span>Cortex Command Palette</span>
+          <span>Engram Command Palette</span>
         </div>
       </div>
     </div>

@@ -22,15 +22,15 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs"
 SCALE = 2
-BG = "#101B27"
-CARD = "#182736"
-BORDER = "#354A5C"
-INK = "#F1F5F9"
-MUTED = "#B3C3D2"
-TEAL = "#70DEC3"
-BLUE = "#8BBDF9"
-GOLD = "#F2C579"
-PURPLE = "#C3A9F1"
+BG = "#F6F3ED"
+CARD = "#FFFDFA"
+BORDER = "#C9C2B7"
+INK = "#292522"
+MUTED = "#625C55"
+ACCENT = "#783F50"
+CHARCOAL = "#34312F"
+SECONDARY = "#766D60"
+SLATE = "#615C5B"
 
 
 def font_path(bold=False):
@@ -60,7 +60,7 @@ class Diagram:
     def box(self, x, y, width, height, color=BORDER, fill=CARD):
         self.draw.rounded_rectangle(
             (x * SCALE, y * SCALE, (x + width) * SCALE, (y + height) * SCALE),
-            radius=14 * SCALE, fill=fill, outline=color, width=2 * SCALE,
+            radius=4 * SCALE, fill=fill, outline=color, width=2 * SCALE,
         )
 
     def path(self, points, color=MUTED, arrow=True, dashed=False):
@@ -86,7 +86,7 @@ class Diagram:
             ]
             self.draw.polygon(head, fill=color)
 
-    def node(self, x, y, width, height, title, lines=(), color=TEAL):
+    def node(self, x, y, width, height, title, lines=(), color=ACCENT):
         self.box(x, y, width, height, color)
         self.text(x + 22, y + 17, title, 27, color, True)
         for index, value in enumerate(lines):
@@ -102,15 +102,15 @@ def architecture():
         "Claude Code  ·  Codex  ·  Cursor  ·  OpenCode",
         "Gemini CLI  ·  Antigravity  ·  other MCP clients",
     ])
-    d.node(800, 140, 360, 126, "Observatory", ["Browser dashboard", "Review, explore and administer"], BLUE)
-    d.path([(400, 266), (400, 332)], TEAL)
-    d.text(420, 284, "POST /mcp", 21, TEAL)
-    d.path([(980, 266), (980, 332)], BLUE)
-    d.text(997, 284, "/api/v1", 21, BLUE)
+    d.node(800, 140, 360, 126, "Observatory", ["Browser dashboard", "Review, explore and administer"], CHARCOAL)
+    d.path([(400, 266), (400, 332)], ACCENT)
+    d.text(420, 284, "POST /mcp", 21, ACCENT)
+    d.path([(980, 266), (980, 332)], CHARCOAL)
+    d.text(997, 284, "/api/v1", 21, CHARCOAL)
     d.node(40, 332, 1120, 120, "Authentication and memory policy", [
         "Bearer tokens / admin sessions  →  signed context  →  workspace and project scope",
-    ], GOLD)
-    d.path([(390, 452), (390, 502)], GOLD)
+    ], SECONDARY)
+    d.path([(390, 452), (390, 502)], SECONDARY)
     d.node(40, 502, 700, 170, "Memory operations", [
         "Context  ·  Recall  ·  Save  ·  Wrap  ·  Revise",
         "Search fusion, history, review and deletion",
@@ -120,20 +120,20 @@ def architecture():
         "Periodic consolidation",
         "Embeddings and entity links",
         "Briefing cards and vault sync",
-    ], PURPLE)
-    d.path([(390, 672), (390, 806)], TEAL)
-    d.text(410, 735, "Scoped transactions", 21, TEAL)
-    d.path([(900, 672), (900, 716), (700, 716), (700, 806)], PURPLE)
-    d.path([(1060, 672), (1060, 806)], PURPLE, dashed=True)
-    d.text(1080, 755, "Optional", 18, PURPLE)
+    ], SLATE)
+    d.path([(390, 672), (390, 806)], ACCENT)
+    d.text(410, 735, "Scoped transactions", 21, ACCENT)
+    d.path([(900, 672), (900, 716), (700, 716), (700, 806)], SLATE)
+    d.path([(1060, 672), (1060, 806)], SLATE, dashed=True)
+    d.text(1080, 755, "Optional", 18, SLATE)
     d.node(40, 806, 700, 154, "PostgreSQL + pgvector", [
         "Memories, sources, versions, entities and relationships",
         "Row-level security  ·  review queue  ·  deletion ledger",
-    ], BLUE)
+    ], CHARCOAL)
     d.node(800, 806, 360, 154, "OpenAI API", [
         "Embeddings and summaries",
         "Budgeted model calls",
-    ], PURPLE)
+    ], SLATE)
     d.text(40, 975, "Recall can also request embeddings and an explicit synthesized answer through the same model client.", 19, MUTED)
     d.save("architecture.png")
 
@@ -141,7 +141,7 @@ def architecture():
 def handoff():
     d = Diagram(930, "A decision survives the switch between agents", "Example workflow for two clients authorized to work on the same repository.")
     positions = [180, 600, 1020]
-    for x, name, color in zip(positions, ["Claude Code", "Cortex", "Codex"], [TEAL, GOLD, BLUE]):
+    for x, name, color in zip(positions, ["Claude Code", "Engram", "Codex"], [ACCENT, SECONDARY, CHARCOAL]):
         d.box(x - 132, 142, 264, 62, color)
         d.text(x, 157, name, 28, color, True, center=True)
         d.path([(x, 204), (x, 820)], BORDER, arrow=False, dashed=True)
@@ -150,38 +150,38 @@ def handoff():
         d.text((start + end) / 2, y - 33, label, 23, color, center=True)
         d.path([(start, y), (end, y)], color)
 
-    message(180, 600, 266, "memory_context", TEAL)
-    message(600, 180, 325, "Project briefing + ctx", GOLD)
-    message(180, 600, 392, "memory_save", TEAL)
-    d.box(240, 412, 560, 70, TEAL)
+    message(180, 600, 266, "memory_context", ACCENT)
+    message(600, 180, 325, "Project briefing + ctx", SECONDARY)
+    message(180, 600, 392, "memory_save", ACCENT)
+    d.box(240, 412, 560, 70, ACCENT)
     d.text(260, 427, "“Retry once because the upstream feed stalls.”", 23)
-    message(180, 600, 540, "memory_wrap", TEAL)
+    message(180, 600, 540, "memory_wrap", ACCENT)
     d.text(194, 554, "Next step: test the timeout path", 21, MUTED)
-    message(1020, 600, 634, "memory_context", BLUE)
-    message(600, 1020, 696, "Briefing + new ctx", GOLD)
-    message(1020, 600, 758, "memory_recall", BLUE)
-    message(600, 1020, 820, "Decision + memory IDs", GOLD)
+    message(1020, 600, 634, "memory_context", CHARCOAL)
+    message(600, 1020, 696, "Briefing + new ctx", SECONDARY)
+    message(1020, 600, 758, "memory_recall", CHARCOAL)
+    message(600, 1020, 820, "Decision + memory IDs", SECONDARY)
     d.text(40, 875, "Codex receives the project briefing, can retrieve the decision, and can continue the unfinished work.", 22, MUTED)
     d.save("agent-handoff.png")
 
 
 def retrieval():
     d = Diagram(1040, "How a query becomes a useful memory", "Candidate searches run within the caller’s scope, status and time filters.")
-    d.node(40, 138, 1120, 100, "memory_recall", ["Question + signed context + mode + optional historical dates"], TEAL)
-    d.path([(600, 238), (600, 274)], TEAL, arrow=False)
-    d.path([(132, 274), (1068, 274)], TEAL, arrow=False)
+    d.node(40, 138, 1120, 100, "memory_recall", ["Question + signed context + mode + optional historical dates"], ACCENT)
+    d.path([(600, 238), (600, 274)], ACCENT, arrow=False)
+    d.path([(132, 274), (1068, 274)], ACCENT, arrow=False)
     channels = [
-        ("Dense", ["Vector", "similarity"], BLUE),
-        ("Full text", ["Word and", "stem matches"], TEAL),
-        ("Trigram", ["Similar", "wording"], GOLD),
-        ("Graph", ["Entity links", "up to 2 hops"], PURPLE),
-        ("Prospective", ["Task and", "path triggers"], TEAL),
-        ("Temporal", ["Recent work", "and history"], BLUE),
+        ("Dense", ["Vector", "similarity"], CHARCOAL),
+        ("Full text", ["Word and", "stem matches"], ACCENT),
+        ("Trigram", ["Similar", "wording"], SECONDARY),
+        ("Graph", ["Entity links", "up to 2 hops"], SLATE),
+        ("Prospective", ["Task and", "path triggers"], ACCENT),
+        ("Temporal", ["Recent work", "and history"], CHARCOAL),
     ]
     for i, (name, lines, color) in enumerate(channels):
         x = 40 + i * 188
         cx = x + 90
-        d.path([(cx, 274), (cx, 310)], TEAL)
+        d.path([(cx, 274), (cx, 310)], ACCENT)
         d.box(x, 310, 180, 144, color)
         d.text(cx, 327, name, 24, color, True, center=True)
         for j, value in enumerate(lines):
@@ -189,11 +189,11 @@ def retrieval():
         d.path([(cx, 454), (cx, 490)], color, arrow=False)
     d.path([(130, 490), (1070, 490)], MUTED, arrow=False)
     d.path([(600, 490), (600, 533)])
-    d.node(200, 533, 800, 106, "Weighted reciprocal rank fusion", ["Combine active channel rankings with k = 60"], GOLD)
-    d.path([(600, 639), (600, 679)], GOLD)
-    d.node(200, 679, 800, 106, "Relevance × (0.6 + 0.4 × memory prior)", ["Retrievability, importance, trust, confidence and working-memory recency"], TEAL)
-    d.path([(600, 785), (600, 825)], TEAL)
-    d.node(200, 825, 800, 106, "Diverse results within a context budget", ["MMR selection  ·  token target  ·  abstain when evidence is weak"], BLUE)
+    d.node(200, 533, 800, 106, "Weighted reciprocal rank fusion", ["Combine active channel rankings with k = 60"], SECONDARY)
+    d.path([(600, 639), (600, 679)], SECONDARY)
+    d.node(200, 679, 800, 106, "Relevance × (0.6 + 0.4 × memory prior)", ["Retrievability, importance, trust, confidence and working-memory recency"], ACCENT)
+    d.path([(600, 785), (600, 825)], ACCENT)
+    d.node(200, 825, 800, 106, "Diverse results within a context budget", ["MMR selection  ·  token target  ·  abstain when evidence is weak"], CHARCOAL)
     d.text(40, 964, "Dense search needs query and stored embeddings. Temporal candidates serve recent/history modes.", 21, MUTED)
     d.text(40, 995, "The output contains memory IDs, content, scope, scores, trust labels and a recall receipt.", 21, MUTED)
     d.save("retrieval.png")
@@ -201,21 +201,21 @@ def retrieval():
 
 def knowledge_graph():
     d = Diagram(650, "Remember relationships as well as sentences", "Illustrative entity graph for an import pipeline. Every relationship can cite a stored memory.")
-    d.node(40, 300, 300, 102, "Import job", ["Project component"], TEAL)
-    d.node(475, 150, 290, 102, "Upstream feed", ["External service"], BLUE)
-    d.node(475, 450, 290, 102, "Retry policy", ["Saved decision"], GOLD)
-    d.node(900, 150, 260, 102, "Timeout", ["Failure mode"], PURPLE)
-    d.node(900, 450, 260, 102, "Timeout test", ["Open task"], TEAL)
-    d.path([(340, 326), (407, 326), (407, 201), (475, 201)], TEAL)
-    d.text(275, 271, "depends_on", 19, TEAL)
-    d.path([(340, 376), (407, 376), (407, 501), (475, 501)], GOLD)
-    d.text(361, 421, "uses", 20, GOLD)
-    d.path([(765, 201), (900, 201)], BLUE)
-    d.text(832, 164, "causes", 20, BLUE, center=True)
-    d.path([(765, 501), (900, 501)], TEAL)
-    d.text(832, 464, "informs", 20, TEAL, center=True)
-    d.path([(620, 252), (620, 450)], GOLD)
-    d.text(641, 337, "motivates", 21, GOLD)
+    d.node(40, 300, 300, 102, "Import job", ["Project component"], ACCENT)
+    d.node(475, 150, 290, 102, "Upstream feed", ["External service"], CHARCOAL)
+    d.node(475, 450, 290, 102, "Retry policy", ["Saved decision"], SECONDARY)
+    d.node(900, 150, 260, 102, "Timeout", ["Failure mode"], SLATE)
+    d.node(900, 450, 260, 102, "Timeout test", ["Open task"], ACCENT)
+    d.path([(340, 326), (407, 326), (407, 201), (475, 201)], ACCENT)
+    d.text(275, 271, "depends_on", 19, ACCENT)
+    d.path([(340, 376), (407, 376), (407, 501), (475, 501)], SECONDARY)
+    d.text(361, 421, "uses", 20, SECONDARY)
+    d.path([(765, 201), (900, 201)], CHARCOAL)
+    d.text(832, 164, "causes", 20, CHARCOAL, center=True)
+    d.path([(765, 501), (900, 501)], ACCENT)
+    d.text(832, 464, "informs", 20, ACCENT, center=True)
+    d.path([(620, 252), (620, 450)], SECONDARY)
+    d.text(641, 337, "motivates", 21, SECONDARY)
     d.text(40, 598, "Graph recall starts from named entities, follows up to two edges, then returns the linked memories.", 22, MUTED)
     d.save("knowledge-graph.png")
 
@@ -255,7 +255,7 @@ def memory_charts():
     })
     fig = plt.figure(figsize=(12, 10.7), dpi=180)
     fig.text(.035, .96, "What fades, and what strengthens", fontsize=24, weight="bold")
-    fig.text(.035, .927, "Computed from Cortex’s memory kernel using illustrative inputs.", color=MUTED, fontsize=14)
+    fig.text(.035, .927, "Computed from Engram’s memory kernel using illustrative inputs.", color=MUTED, fontsize=14)
     grid = fig.add_gridspec(2, 2, left=.075, right=.965, bottom=.12, top=.82, hspace=.62, wspace=.28)
     fast = fig.add_subplot(grid[0, 0])
     slow = fig.add_subplot(grid[0, 1])
@@ -264,21 +264,21 @@ def memory_charts():
         ax.spines[["top", "right"]].set_visible(False)
         ax.grid(axis="y", color=BORDER, linewidth=.6, alpha=.7)
         ax.set_axisbelow(True)
-    fast.set_title("Recent working memory", loc="left", pad=20, color=TEAL, weight="bold")
-    fast.plot(data["hours"], data["fast"], color=TEAL, linewidth=2.5)
-    fast.fill_between(data["hours"], data["fast"], color=TEAL, alpha=.12)
-    fast.axvline(72, color=GOLD, linestyle="--", linewidth=1)
-    fast.text(69, .8, "72 h cutoff", color=GOLD, ha="right")
+    fast.set_title("Recent working memory", loc="left", pad=20, color=ACCENT, weight="bold")
+    fast.plot(data["hours"], data["fast"], color=ACCENT, linewidth=2.5)
+    fast.fill_between(data["hours"], data["fast"], color=ACCENT, alpha=.12)
+    fast.axvline(72, color=SECONDARY, linestyle="--", linewidth=1)
+    fast.text(69, .8, "72 h cutoff", color=SECONDARY, ha="right")
     fast.set(xlabel="Hours since creation", ylabel="Fast-trace value", xlim=(0, 96), ylim=(0, 1.05), xticks=[0, 24, 48, 72, 96])
-    slow.set_title("Longer-term retrievability", loc="left", pad=20, color=BLUE, weight="bold")
-    for curve, color in zip(data["curves"], [GOLD, BLUE, TEAL]):
-        slow.plot(data["days"], curve["values"], label=curve["kind"].capitalize(), color=color, linewidth=2.5)
+    slow.set_title("Longer-term retrievability", loc="left", pad=20, color=CHARCOAL, weight="bold")
+    for curve, color, style in zip(data["curves"], [SECONDARY, CHARCOAL, ACCENT], ["--", ":", "-"]):
+        slow.plot(data["days"], curve["values"], label=curve["kind"].capitalize(), color=color, linestyle=style, linewidth=2.5)
     slow.legend(frameon=False, loc="upper right", labelcolor=INK, fontsize=11)
     slow.set(xlabel="Days since creation", ylabel="Retrievability score", xlim=(0, 90), ylim=(0, 1.05), xticks=[0, 30, 60, 90])
-    feedback.set_title("Feedback changes stability", loc="left", pad=22, color=GOLD, weight="bold")
+    feedback.set_title("Feedback changes stability", loc="left", pad=22, color=SECONDARY, weight="bold")
     labels = ["Passive\nrecall", "Used in\na task", "Corroborated\nacross sessions", "Human\nconfirmation", "Flagged\nwrong"]
     values = [item["stabilityDays"] for item in data["feedback"]]
-    bars = feedback.bar(labels, values, color=[BORDER, BLUE, TEAL, GOLD, PURPLE], width=.58)
+    bars = feedback.bar(labels, values, color=[BORDER, CHARCOAL, ACCENT, SECONDARY, SLATE], width=.58)
     feedback.axhline(10, color=MUTED, linestyle="--", linewidth=1)
     for bar, value in zip(bars, values):
         feedback.text(bar.get_x() + bar.get_width() / 2, value + .65, f"{value:g} days", ha="center", fontsize=13)

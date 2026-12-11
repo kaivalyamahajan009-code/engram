@@ -171,7 +171,7 @@ function DashboardApp() {
     setServerOnline(true)
     setServerInfo(await api.getMe().catch(() => null))
     setBootState("ready")
-    pushToast("Connected to live Cortex server", {
+    pushToast("Connected to live Engram server", {
       description:
         res.mode === "memory-store"
           ? "Authenticated · server is running on the in-memory store."
@@ -194,7 +194,7 @@ function DashboardApp() {
     await api.logout()
     setServerInfo(null)
     setBootState("login")
-    pushToast("Signed out of Cortex server", { kind: "info" })
+    pushToast("Signed out of Engram server", { kind: "info" })
   }
 
   const handleTriggerConsolidate = async () => {
@@ -240,7 +240,7 @@ function DashboardApp() {
       <div className="flex h-screen w-screen items-center justify-center surface-canvas">
         <div className="flex flex-col items-center gap-3 text-xs text-muted">
           <div className="h-7 w-7 animate-spin rounded-full border-2 border-indigo-500/30 border-t-indigo-500" />
-          <span>Connecting to Cortex MCP...</span>
+          <span>Connecting to Engram MCP...</span>
         </div>
       </div>
     )

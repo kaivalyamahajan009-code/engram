@@ -1,4 +1,4 @@
-# Local Development Stack (PostgreSQL 17 + pgvector 0.8 + Cortex Server)
+# Local Development Stack (PostgreSQL 17 + pgvector 0.8 + Engram Server)
 services:
   postgres:
     image: pgvector/pgvector:pg17

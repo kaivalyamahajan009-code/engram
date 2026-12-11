@@ -176,7 +176,7 @@ describe("probes and stateless MCP transport", () => {
       expect(res.headers.get("mcp-session-id")).toBeNull();
       const body = (await res.json()) as { result: { protocolVersion: string; instructions: string; serverInfo: { name: string } } };
       expect(body.result.protocolVersion).toBe(version);
-      expect(body.result.serverInfo.name).toBe("cortex");
+      expect(body.result.serverInfo.name).toBe("engram");
       expect(body.result.instructions).toContain("<memory-records>");
     }
 

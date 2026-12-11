@@ -1,4 +1,4 @@
-# Cortex MCP — Canonical Architecture & Interface Contracts
+# Engram MCP — Canonical Architecture & Interface Contracts
 
 Single source of truth for all parallel packages (`@cortex/kernel`, `@cortex/db`, `@cortex/server`, `@cortex/dashboard`, `@cortex/adapters`).
 

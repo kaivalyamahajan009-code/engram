@@ -32,7 +32,7 @@ export function LoginScreen({
       setError(
         err instanceof Error
           ? err.message
-          : "Authentication failed. Check your Cortex admin password.",
+          : "Authentication failed. Check your Engram admin password.",
       )
     } finally {
       setSubmitting(false)
@@ -65,7 +65,7 @@ export function LoginScreen({
             <Brain className="h-5 w-5" />
           </div>
           <h1 className="text-xl font-semibold tracking-tight text-primary">
-            Cortex MCP
+            Engram MCP
           </h1>
           <p className="mt-1 text-[13px] text-secondary">
             Cross-agent memory observatory & control plane
@@ -76,7 +76,7 @@ export function LoginScreen({
           <div className="mb-5 flex items-center justify-between rounded-lg border border-hairline surface-elevated px-3 py-2 text-xs">
             <span className="inline-flex items-center gap-2 text-secondary">
               <Server className="h-3.5 w-3.5 text-muted" />
-              Cortex Server Status
+              Engram Server Status
             </span>
             <span
               className={`inline-flex items-center gap-1.5 font-medium ${

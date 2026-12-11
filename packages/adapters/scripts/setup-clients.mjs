@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Cortex MCP — Verified 6-Harness Client Setup Generator
+ * Engram MCP — Verified 6-Harness Client Setup Generator
  *
  * Prints or writes exact verified Dec-2026 MCP + Hook configurations for:
  *   1. Claude Code  ("type": "http" + SessionEnd >1.5s + stop_hook_active guard)
@@ -46,7 +46,7 @@ export function generateSnippets({ url, token, hookScript }) {
       mcpConfig: JSON.stringify(
         {
           mcpServers: {
-            cortex: {
+            engram: {
               type: "http",
               url,
               headers: {
@@ -86,7 +86,7 @@ export function generateSnippets({ url, token, hookScript }) {
         "Keep SessionEnd hooks <=3s sync; do not depend on PreCompact stdout injection.",
       ],
       mcpConfigPath: "~/.codex/config.toml",
-      mcpConfig: `[mcp_servers.cortex]\nurl = "${url}"\nbearer_token_env_var = "CORTEX_TOKEN"\nstartup_timeout_sec = 10\ntool_timeout_sec = 30\n`,
+      mcpConfig: `[mcp_servers.engram]\nurl = "${url}"\nbearer_token_env_var = "CORTEX_TOKEN"\nstartup_timeout_sec = 10\ntool_timeout_sec = 30\n`,
       hooksConfigPath: "~/.codex/hooks.json (optional Tier-1a git-delta hook)",
       hooksConfig: JSON.stringify(
         {
@@ -111,7 +111,7 @@ export function generateSnippets({ url, token, hookScript }) {
       mcpConfig: JSON.stringify(
         {
           mcpServers: {
-            cortex: {
+            engram: {
               url,
               headers: {
                 Authorization: `Bearer ${token}`,
@@ -144,7 +144,7 @@ export function generateSnippets({ url, token, hookScript }) {
       mcpConfig: JSON.stringify(
         {
           mcp: {
-            cortex: {
+            engram: {
               type: "remote",
               url,
               headers: {
@@ -168,7 +168,7 @@ export function generateSnippets({ url, token, hookScript }) {
       mcpConfig: JSON.stringify(
         {
           mcpServers: {
-            cortex: {
+            engram: {
               httpUrl: url,
               headers: {
                 Authorization: `Bearer ${token}`,
@@ -191,7 +191,7 @@ export function generateSnippets({ url, token, hookScript }) {
       mcpConfig: JSON.stringify(
         {
           mcpServers: {
-            cortex: {
+            engram: {
               serverUrl: url,
               headers: {
                 Authorization: `Bearer ${token}`,
@@ -216,9 +216,9 @@ export function generateSnippets({ url, token, hookScript }) {
   }
 }
 
-export const UNIVERSAL_AGENT_RULES = `# Cortex Shared Memory Protocol (Add to CLAUDE.md / AGENTS.md / .cursorrules / GEMINI.md)
+export const UNIVERSAL_AGENT_RULES = `# Engram Shared Memory Protocol (Add to CLAUDE.md / AGENTS.md / .cursorrules / GEMINI.md)
 
-You share a persistent, human-like cross-agent memory server (\`cortex\`).
+You share a persistent, human-like cross-agent memory server (\`engram\`).
 
 1. **Session Start**: On a new task or repository, call \`memory_context\` once with \`cwd\` / \`git_remote\` / \`task\` to load user rules, project state, recent cross-agent work (last 72h), and open handoffs. Save the returned \`ctx\` token.
 2. **Recall Before Guessing**: Before asking the user to repeat decisions, architecture choices, or preferences, call \`memory_recall\`. Use \`mode="recent"\` for "what was I working on lately?" and \`mode="history"\` for "what did we decide before X?".

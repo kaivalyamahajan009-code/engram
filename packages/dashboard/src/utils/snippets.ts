@@ -1,8 +1,8 @@
 import type { SetupSnippet } from "../types"
 
-export const UNIVERSAL_AGENT_RULES = `# Cortex Shared Memory Protocol (CLAUDE.md / AGENTS.md / .cursorrules / GEMINI.md)
+export const UNIVERSAL_AGENT_RULES = `# Engram Shared Memory Protocol (CLAUDE.md / AGENTS.md / .cursorrules / GEMINI.md)
 
-You share a persistent, human-like cross-agent memory server (\`cortex\`).
+You share a persistent, human-like cross-agent memory server (\`engram\`).
 
 1. **Session Start**: On a new task or repository, call \`memory_context\` once with \`cwd\` / \`git_remote\` / \`task\` to load user rules, project state, recent cross-agent work (last 72h), and open handoffs. Save the returned \`ctx\` token.
 2. **Recall Before Guessing**: Before asking the user to repeat decisions, architecture choices, or preferences, call \`memory_recall\`. Use \`mode="recent"\` for "what was I working on lately?" and \`mode="history"\` for "what did we decide before X?".
@@ -12,7 +12,7 @@ You share a persistent, human-like cross-agent memory server (\`cortex\`).
 
 export const TOKEN_PLACEHOLDER = "ctx_REPLACE_WITH_INSTALL_TOKEN"
 
-/** The dashboard is served by the Cortex server, so `/mcp` normally lives on the same origin. */
+/** The dashboard is served by the Engram server, so `/mcp` normally lives on the same origin. */
 export function defaultMcpUrl(): string {
   if (typeof window !== "undefined" && window.location.origin.startsWith("http")) {
     return `${window.location.origin}/mcp`
@@ -41,7 +41,7 @@ export function buildHarnessSnippets(
       mcpConfig: JSON.stringify(
         {
           mcpServers: {
-            cortex: {
+            engram: {
               type: "http",
               url: cleanUrl,
               headers: {
@@ -83,7 +83,7 @@ export function buildHarnessSnippets(
         "Keep SessionEnd hooks <=3s sync; do not depend on PreCompact stdout injection.",
       ],
       mcpConfigPath: "~/.codex/config.toml",
-      mcpConfig: `# Export token in shell profile:\n# export CORTEX_TOKEN="${cleanToken}"\n\n[mcp_servers.cortex]\nurl = "${cleanUrl}"\nbearer_token_env_var = "CORTEX_TOKEN"\nstartup_timeout_sec = 10\ntool_timeout_sec = 30`,
+      mcpConfig: `# Export token in shell profile:\n# export CORTEX_TOKEN="${cleanToken}"\n\n[mcp_servers.engram]\nurl = "${cleanUrl}"\nbearer_token_env_var = "CORTEX_TOKEN"\nstartup_timeout_sec = 10\ntool_timeout_sec = 30`,
       hooksConfigPath: "~/.codex/hooks.json (optional Tier-1a git-delta hook)",
       hooksConfig: JSON.stringify(
         {
@@ -110,7 +110,7 @@ export function buildHarnessSnippets(
       mcpConfig: JSON.stringify(
         {
           mcpServers: {
-            cortex: {
+            engram: {
               url: cleanUrl,
               headers: {
                 Authorization: `Bearer ${cleanToken}`,
@@ -146,7 +146,7 @@ export function buildHarnessSnippets(
         {
           $schema: "https://opencode.ai/config.json",
           mcp: {
-            cortex: {
+            engram: {
               type: "remote",
               url: cleanUrl,
               enabled: true,
@@ -173,7 +173,7 @@ export function buildHarnessSnippets(
       mcpConfig: JSON.stringify(
         {
           mcpServers: {
-            cortex: {
+            engram: {
               httpUrl: cleanUrl,
               headers: {
                 Authorization: `Bearer ${cleanToken}`,
@@ -198,7 +198,7 @@ export function buildHarnessSnippets(
       mcpConfig: JSON.stringify(
         {
           mcpServers: {
-            cortex: {
+            engram: {
               serverUrl: cleanUrl,
               headers: {
                 Authorization: `Bearer ${cleanToken}`,

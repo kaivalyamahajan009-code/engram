@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Cortex MCP — Tier-1a Zero-LLM Git-Delta Episodic Hook
+ * Engram MCP — Tier-1a Zero-LLM Git-Delta Episodic Hook
  *
  * Runs at SessionEnd / Stop hooks across Claude Code, Codex CLI, Cursor, Gemini CLI,
  * OpenCode, and Antigravity. Captures real repository activity (commits, changed files,

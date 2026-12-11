@@ -281,7 +281,7 @@ export function AgentsSetup({ onMutated }: AgentsSetupProps) {
                 One-Time Bearer Token Generated — {mintedSecret.label}
               </div>
               <p className="text-xs text-secondary">
-                Copy this secret now. For security, Cortex only stores a salted hash and will never display the plaintext token again. It has been auto-injected into the 6-Harness Setup Hub below.
+                Copy this secret now. For security, Engram only stores a salted hash and will never display the plaintext token again. It has been auto-injected into the 6-Harness Setup Hub below.
               </p>
             </div>
             <button
@@ -537,7 +537,7 @@ export function AgentsSetup({ onMutated }: AgentsSetupProps) {
           <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
             <label className="block">
               <span className="mb-1 flex items-center justify-between text-[11px] font-medium text-muted">
-                Cortex MCP Endpoint URL
+                Engram MCP Endpoint URL
                 {serverAdvertisedUrl && serverUrl === serverAdvertisedUrl && (
                   <span className="text-emerald-600 dark:text-emerald-400">
                     advertised by server

@@ -58,7 +58,7 @@ function dashboardHandler(dir: string | null): Handler {
   };
 }
 
-/** Builds the Cortex HTTP app. Every collaborator is injectable, so tests drive it with `app.request()`. */
+/** Builds the Engram HTTP app. Every collaborator is injectable, so tests drive it with `app.request()`. */
 export function createApp(deps: AppDeps): Hono {
   const { store, config } = deps;
   const logger = deps.logger ?? createLogger(config.logLevel);

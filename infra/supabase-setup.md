@@ -1,6 +1,6 @@
 # Supabase Mumbai (`ap-south-1`) Bootstrap Guide
 
-Cortex MCP is built specifically to take advantage of **Supabase PostgreSQL 17** in **Mumbai (`ap-south-1`)** alongside your AWS Mumbai server (~1–3 ms round-trip latency).
+Engram MCP is built specifically to take advantage of **Supabase PostgreSQL 17** in **Mumbai (`ap-south-1`)** alongside your AWS Mumbai server (~1–3 ms round-trip latency).
 
 ## 1. Create Your Supabase Project
 1. Open [Supabase Dashboard](https://supabase.com/dashboard) → **New Project**.
@@ -9,7 +9,7 @@ Cortex MCP is built specifically to take advantage of **Supabase PostgreSQL 17**
 
 ## 2. Grab Both Connection Strings
 In **Project Settings → Database → Connection String**:
-- **`DATABASE_URL`** (Transaction Pooler, port `6543`, `?pgbouncer=true` / `prepare: false`): used for high-concurrency MCP & REST requests. Cortex sets transaction-local RLS (`SET LOCAL app.*`) inside every `BEGIN ... COMMIT` block so Supabase's Supavisor transaction pooler is 100% safe.
+- **`DATABASE_URL`** (Transaction Pooler, port `6543`, `?pgbouncer=true` / `prepare: false`): used for high-concurrency MCP & REST requests. Engram sets transaction-local RLS (`SET LOCAL app.*`) inside every `BEGIN ... COMMIT` block so Supabase's Supavisor transaction pooler is 100% safe.
 - **`DATABASE_DIRECT_URL`** (Direct / Session connection, port `5432`): used for running SQL migrations and the background sleep-consolidation worker.
 
 ## 3. Run Migrations

@@ -37,7 +37,7 @@ export const SUPPORTED_PROTOCOL_VERSIONS = ["2026-07-28", "2025-11-25", "2025-06
 export const LATEST_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[0];
 
 export const SERVER_INSTRUCTIONS = [
-  "Cortex is persistent memory shared by all of the user's coding agents.",
+  "Engram is persistent memory shared by all of the user's coding agents.",
   "Call memory_context once at the start of a task and pass the returned ctx to every other memory tool.",
   "Call memory_recall before asking the user to repeat a decision or preference.",
   "Save only durable, specific facts with memory_save, and call memory_wrap once before finishing.",
@@ -404,7 +404,7 @@ function toolError(error: unknown): { content: Array<{ type: "text"; text: strin
 const PROMPTS = [
   {
     name: "session_start",
-    title: "Start a Cortex session",
+    title: "Start an Engram session",
     description: "Load user rules and project memory before starting a task.",
     arguments: [{ name: "task", description: "What you are about to work on", required: false }],
   },
@@ -426,7 +426,7 @@ function promptMessages(name: string, args: Record<string, string>): string {
   switch (name) {
     case "session_start":
       return [
-        "Before starting, call the cortex memory_context tool with this repository's git_remote (and git_root_commit if known)" +
+        "Before starting, call this server's memory_context tool with this repository's git_remote (and git_root_commit if known)" +
           (args.task ? ` and task: ${JSON.stringify(args.task)}` : "") +
           ".",
         "Keep the returned ctx and pass it to every later memory tool call.",
@@ -435,7 +435,7 @@ function promptMessages(name: string, args: Record<string, string>): string {
       ].join("\n");
     case "wrap_up":
       return [
-        "Call the cortex memory_wrap tool once now with your ctx and a fresh client_op_id.",
+        "Call this server's memory_wrap tool once now with your ctx and a fresh client_op_id.",
         args.summary ? `Use this summary: ${JSON.stringify(args.summary)}` : "Summarize what was done in one or two sentences.",
         "Include decisions made, concrete next_steps, used_ids for memories that actually helped and wrong_ids for outdated ones.",
         "Do not include secrets or raw transcripts.",
@@ -445,7 +445,7 @@ function promptMessages(name: string, args: Record<string, string>): string {
         "Call memory_context and review pending_conflicts.",
         "For each conflict, use memory_recall with mode=history to see how each competing value was recorded.",
         "Propose a resolution with memory_revise (invalidate the outdated memory or merge into the correct one) and give a clear reason.",
-        "A human finalizes conflict resolutions in the Cortex dashboard; do not guess when the evidence is unclear.",
+        "A human finalizes conflict resolutions in the Engram dashboard; do not guess when the evidence is unclear.",
       ].join("\n");
     default:
       throw new RpcError(INVALID_PARAMS, `Unknown prompt: ${name}`);
@@ -456,7 +456,7 @@ const RESOURCES = [
   {
     uri: "memory://system/map",
     name: "system-map",
-    title: "Cortex system map",
+    title: "Engram system map",
     description: "Tools, scopes, tiers, kinds and trust rules of this server.",
     mimeType: "text/markdown",
   },
@@ -489,7 +489,7 @@ const RESOURCE_TEMPLATES = [
 function systemMap(tools: ToolDefinition[]): string {
   const list = (values: readonly string[]) => values.map((v) => `\`${v}\``).join(", ");
   return [
-    "# Cortex system map",
+    "# Engram system map",
     "",
     "## Tools",
     ...tools.map((t) => `- \`${t.name}\` (${t.profile}): ${t.title}`),
@@ -641,7 +641,7 @@ export function createMcpRoutes(deps: McpDeps): Hono {
           `# Pending human review: ${visible.length}`,
           ...[...byWorkspace].map(([ws, n]) => `- ${ws}: ${n}`),
           "",
-          "Proposals are approved or rejected by a human in the Cortex dashboard (/app/).",
+          "Proposals are approved or rejected by a human in the Engram dashboard (/app/).",
         ].join("\n"),
       );
     }
@@ -681,7 +681,7 @@ export function createMcpRoutes(deps: McpDeps): Hono {
             prompts: { listChanged: false },
             resources: { subscribe: false, listChanged: false },
           },
-          serverInfo: { name: "cortex", title: "Cortex Memory", version: SERVER_VERSION },
+          serverInfo: { name: "engram", title: "Engram Memory", version: SERVER_VERSION },
           instructions: SERVER_INSTRUCTIONS,
         };
       }

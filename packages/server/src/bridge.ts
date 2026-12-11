@@ -2,12 +2,12 @@
 /**
  * cortex-bridge — Thin Local Stdio-to-Streamable-HTTP MCP Proxy (~120 LOC)
  *
- * Bridges any stdio-only MCP client to a remote Cortex Streamable HTTP endpoint (`POST /mcp`).
+ * Bridges any stdio-only MCP client to a remote Engram Streamable HTTP endpoint (`POST /mcp`).
  * Automatically injects canonical local Git identity (`git_remote`, `git_root_commit`, `branch`)
  * into `memory_context` and `memory_wrap` calls when omitted by the client.
  *
  * Design invariant: ZERO local SQLite split-brain. Fails loudly with a clear JSON-RPC error
- * when the remote Cortex server is unreachable.
+ * when the remote Engram server is unreachable.
  *
  * Environment variables:
  *   CORTEX_URL    e.g. https://cortex.your-tailnet.ts.net/mcp (required)
@@ -146,7 +146,7 @@ async function forwardMessage(rawLine: string): Promise<void> {
       id: reqId ?? null,
       error: {
         code: -32001,
-        message: `cortex-bridge: remote Cortex server unreachable at ${CORTEX_URL} (${detail}). Fail-loud invariant active — no local fallback cache.`,
+        message: `cortex-bridge: remote Engram server unreachable at ${CORTEX_URL} (${detail}). Fail-loud invariant active — no local fallback cache.`,
       },
     })
   }

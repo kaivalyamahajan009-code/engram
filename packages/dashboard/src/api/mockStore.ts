@@ -106,7 +106,7 @@ class InteractivePreviewStore {
       {
         id: "proj_cortex",
         slug: "cortex-mcp",
-        name: "Cortex MCP",
+        name: "Engram MCP",
         workspace: "personal",
         git_remote: "git@github.com:kaivalya/cortex-mcp.git",
         isolated: false,
@@ -171,7 +171,7 @@ class InteractivePreviewStore {
         content:
           "MCP server transport uses Stateless Streamable HTTP (2026-07-28 revision) with zero Mcp-Session-Id sticky state so Tailscale Funnel reconnects seamlessly.",
         context:
-          "Architecture decision for Cortex MCP core transport layer in packages/server.",
+          "Architecture decision for Engram MCP core transport layer in packages/server.",
         scope: "project",
         tier: "semantic",
         kind: "decision",
@@ -181,7 +181,7 @@ class InteractivePreviewStore {
         agent_kind: "claude-code",
         install_id: "tok_claude_mac",
         project_id: "proj_cortex",
-        project_name: "Cortex MCP",
+        project_name: "Engram MCP",
         workspace: "personal",
         slot_key: "cortex.mcp_transport",
         subject: "cortex",
@@ -213,7 +213,7 @@ class InteractivePreviewStore {
         agent_kind: "codex",
         install_id: "tok_codex_win",
         project_id: "proj_cortex",
-        project_name: "Cortex MCP",
+        project_name: "Engram MCP",
         workspace: "personal",
         slot_key: "cortex.recall_llm_invariant",
         subject: "cortex",
@@ -233,9 +233,9 @@ class InteractivePreviewStore {
       {
         id: "mem_04d",
         content:
-          "OpenCode requires codemode: false in opencode.json; otherwise it hides the 5 lean Cortex memory tools behind code-mode execution.",
+          "OpenCode requires codemode: false in opencode.json; otherwise it hides the 5 lean Engram memory tools behind code-mode execution.",
         context:
-          "Cross-harness adapter gotcha discovered while configuring OpenCode against Cortex MCP.",
+          "Cross-harness adapter gotcha discovered while configuring OpenCode against Engram MCP.",
         scope: "workspace",
         tier: "procedural",
         kind: "gotcha",
@@ -245,7 +245,7 @@ class InteractivePreviewStore {
         agent_kind: "opencode",
         install_id: "tok_opencode_lin",
         project_id: "proj_cortex",
-        project_name: "Cortex MCP",
+        project_name: "Engram MCP",
         workspace: "personal",
         slot_key: "opencode.codemode_flag",
         subject: "opencode",
@@ -277,7 +277,7 @@ class InteractivePreviewStore {
         agent_kind: "claude-code",
         install_id: "tok_claude_mac",
         project_id: "proj_cortex",
-        project_name: "Cortex MCP",
+        project_name: "Engram MCP",
         workspace: "personal",
         slot_key: "handoff.suppression_replay_tests",
         subject: "suppressions",
@@ -311,7 +311,7 @@ class InteractivePreviewStore {
         agent_kind: "cursor",
         install_id: "tok_cursor_win",
         project_id: "proj_cortex",
-        project_name: "Cortex MCP",
+        project_name: "Engram MCP",
         workspace: "personal",
         slot_key: "handoff.cursor_stop_hook",
         subject: "cursor_hook",
@@ -345,7 +345,7 @@ class InteractivePreviewStore {
         agent_kind: "gemini-cli",
         install_id: "tok_gemini_mac",
         project_id: "proj_cortex",
-        project_name: "Cortex MCP",
+        project_name: "Engram MCP",
         workspace: "personal",
         slot_key: "gemini_cli.mcp_key",
         subject: "gemini-cli",
@@ -439,7 +439,7 @@ class InteractivePreviewStore {
         agent_kind: "antigravity",
         install_id: "tok_antigravity_win",
         project_id: "proj_cortex",
-        project_name: "Cortex MCP",
+        project_name: "Engram MCP",
         workspace: "personal",
         slot_key: "antigravity.stop_guard",
         subject: "antigravity",
@@ -470,7 +470,7 @@ class InteractivePreviewStore {
         agent_kind: "claude-code",
         install_id: "tok_claude_mac",
         project_id: "proj_cortex",
-        project_name: "Cortex MCP",
+        project_name: "Engram MCP",
         workspace: "personal",
         slot_key: "consolidation.batch_41",
         importance: 5,
@@ -487,7 +487,7 @@ class InteractivePreviewStore {
       {
         id: "mem_12l",
         content:
-          "Initial Cortex prototype used SSE transport (/sse + /messages) with sticky in-memory session maps.",
+          "Initial Engram prototype used SSE transport (/sse + /messages) with sticky in-memory session maps.",
         context:
           "Superseded architecture record retained in bi-temporal history for auditability.",
         scope: "project",
@@ -499,7 +499,7 @@ class InteractivePreviewStore {
         agent_kind: "claude-code",
         install_id: "tok_claude_mac",
         project_id: "proj_cortex",
-        project_name: "Cortex MCP",
+        project_name: "Engram MCP",
         workspace: "personal",
         slot_key: "cortex.mcp_transport",
         subject: "cortex",
@@ -521,7 +521,7 @@ class InteractivePreviewStore {
         content:
           "Dashboard prefers clean dark-first Linear/Raycast observatory aesthetics with subtle hairline borders and crisp tabular numerals.",
         context:
-          "UI design preference stated during Cortex dashboard specification.",
+          "UI design preference stated during Engram dashboard specification.",
         scope: "global",
         tier: "semantic",
         kind: "preference",
@@ -561,7 +561,7 @@ class InteractivePreviewStore {
         agent_kind: "gemini-cli",
         install_id: "tok_gemini_mac",
         project_id: "proj_cortex",
-        project_name: "Cortex MCP",
+        project_name: "Engram MCP",
         workspace: "personal",
         slot_key: "cortex.pgvector_threshold",
         subject: "cortex",
@@ -593,7 +593,7 @@ class InteractivePreviewStore {
         agent_kind: "cursor",
         install_id: "tok_cursor_win",
         project_id: "proj_cortex",
-        project_name: "Cortex MCP",
+        project_name: "Engram MCP",
         workspace: "personal",
         slot_key: "workflow.pr_style",
         subject: "workflow",
@@ -657,7 +657,7 @@ class InteractivePreviewStore {
         agent_kind: "antigravity",
         install_id: "tok_antigravity_win",
         project_id: "proj_cortex",
-        project_name: "Cortex MCP",
+        project_name: "Engram MCP",
         workspace: "personal",
         slot_key: "cortex.daily_budget_cap",
         subject: "cortex",
@@ -742,7 +742,7 @@ class InteractivePreviewStore {
       {
         id: "mem_20ca",
         content:
-          "Cortex default embedding model is text-embedding-3-small (1536 dims) for balanced recall precision and cost.",
+          "Engram default embedding model is text-embedding-3-small (1536 dims) for balanced recall precision and cost.",
         context:
           "Baseline model config recorded in packages/kernel embeddings registry.",
         scope: "project",
@@ -754,7 +754,7 @@ class InteractivePreviewStore {
         agent_kind: "opencode",
         install_id: "tok_opencode_lin",
         project_id: "proj_cortex",
-        project_name: "Cortex MCP",
+        project_name: "Engram MCP",
         workspace: "personal",
         slot_key: "cortex.embedding_model",
         subject: "cortex",
@@ -774,7 +774,7 @@ class InteractivePreviewStore {
       {
         id: "mem_21cb",
         content:
-          "Cortex switched local offline embeddings to nomic-embed-text-v1.5 (768 dims) via Ollama for air-gapped laptops.",
+          "Engram switched local offline embeddings to nomic-embed-text-v1.5 (768 dims) via Ollama for air-gapped laptops.",
         context:
           "Saved by Gemini CLI during offline mode testing.",
         scope: "project",
@@ -786,7 +786,7 @@ class InteractivePreviewStore {
         agent_kind: "gemini-cli",
         install_id: "tok_gemini_mac",
         project_id: "proj_cortex",
-        project_name: "Cortex MCP",
+        project_name: "Engram MCP",
         workspace: "personal",
         slot_key: "cortex.embedding_model",
         subject: "cortex",
@@ -868,7 +868,7 @@ class InteractivePreviewStore {
       {
         version: 1,
         content:
-          "Initial Cortex prototype used SSE transport (/sse + /messages) with sticky in-memory session maps.",
+          "Initial Engram prototype used SSE transport (/sse + /messages) with sticky in-memory session maps.",
         valid_from: daysAgo(45),
         valid_until: daysAgo(18),
         recorded_at: daysAgo(45),
@@ -958,7 +958,7 @@ class InteractivePreviewStore {
         review_reason:
           "Agent promotion from session -> global requires human verification before cross-workspace broadcast.",
         quote: "Keep the PR summary tight—just what changed and exact test output.",
-        project_name: "Cortex MCP",
+        project_name: "Engram MCP",
         workspace: "personal",
         importance: 7,
         confidence: 0.84,
@@ -1006,7 +1006,7 @@ class InteractivePreviewStore {
         review_reason:
           "Config/budget decision inferred by non-verified agent; review before activating in project scope.",
         quote: "Benchmark suite hit 82% of the $0.50 daily cap during 200 synthesis queries.",
-        project_name: "Cortex MCP",
+        project_name: "Engram MCP",
         workspace: "personal",
         importance: 6,
         confidence: 0.78,
@@ -1017,7 +1017,7 @@ class InteractivePreviewStore {
         state: "resolved",
         memory_id: "mem_04d",
         content:
-          "OpenCode requires codemode: false in opencode.json; otherwise it hides the 5 lean Cortex memory tools behind code-mode execution.",
+          "OpenCode requires codemode: false in opencode.json; otherwise it hides the 5 lean Engram memory tools behind code-mode execution.",
         context: "Cross-harness adapter gotcha.",
         kind: "gotcha",
         tier: "procedural",
@@ -1027,7 +1027,7 @@ class InteractivePreviewStore {
         from_scope: "session",
         target_scope: "workspace",
         review_reason: "Promoted verified adapter gotcha to workspace scope.",
-        project_name: "Cortex MCP",
+        project_name: "Engram MCP",
         workspace: "personal",
         importance: 8,
         confidence: 0.94,
@@ -1058,7 +1058,7 @@ class InteractivePreviewStore {
         state: "open",
         slot_key: "cortex.embedding_model",
         reason:
-          "Competing embedding model defaults recorded for Cortex MCP (`text-embedding-3-small` vs `nomic-embed-text-v1.5`). Scope shadowing may apply for offline profile.",
+          "Competing embedding model defaults recorded for Engram MCP (`text-embedding-3-small` vs `nomic-embed-text-v1.5`). Scope shadowing may apply for offline profile.",
         memory_a_id: "mem_20ca",
         memory_b_id: "mem_21cb",
         memory_a: findMem("mem_20ca"),
@@ -1080,7 +1080,7 @@ class InteractivePreviewStore {
       },
       {
         id: "ent_cortex",
-        name: "Cortex MCP",
+        name: "Engram MCP",
         type: "project",
         description: "Cross-agent human-like AI memory control plane with bi-temporal history and FSRS decay.",
         workspace: "personal",
@@ -1151,7 +1151,7 @@ class InteractivePreviewStore {
         id: "ent_tailscale",
         name: "Tailscale Funnel",
         type: "service",
-        description: "Zero-config HTTPS overlay exposing local Cortex MCP endpoint across machines.",
+        description: "Zero-config HTTPS overlay exposing local Engram MCP endpoint across machines.",
         workspace: "personal",
         mention_count: 7,
         cited_memory_ids: ["mem_02b"],
@@ -1301,7 +1301,7 @@ class InteractivePreviewStore {
       {
         id: "card_proj_cortex",
         card_type: "project_brief",
-        title: "Project State Brief — Cortex MCP",
+        title: "Project State Brief — Engram MCP",
         subtitle: "Workspace: personal · Active Sprint",
         workspace: "personal",
         project_id: "proj_cortex",
@@ -1540,7 +1540,7 @@ class InteractivePreviewStore {
         type: "recall",
         agent_kind: "cursor",
         summary: "Cursor recalled 6 project memories (11ms, 0 LLM tokens)",
-        detail: "mode=lookup · scope=project · Cortex MCP",
+        detail: "mode=lookup · scope=project · Engram MCP",
         scope: "project",
         created_at: minsAgo(3),
       },
