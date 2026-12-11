@@ -1,0 +1,23 @@
+{
+  "name": "cortex-mcp-workspace",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:server": "bun run --cwd packages/server dev",
+    "dev:dashboard": "bun run --cwd packages/dashboard dev",
+    "build": "bun run --cwd packages/kernel build && bun run --cwd packages/db build && bun run --cwd packages/dashboard build && bun run --cwd packages/server build",
+    "build:dashboard": "bun run --cwd packages/dashboard build",
+    "typecheck": "bun run --cwd packages/kernel typecheck && bun run --cwd packages/db typecheck && bun run --cwd packages/server typecheck && bun run --cwd packages/dashboard typecheck",
+    "test": "bun test packages/kernel packages/db packages/server",
+    "migrate": "bun run --cwd packages/db migrate",
+    "setup:clients": "node packages/adapters/scripts/setup-clients.mjs"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.0",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.8.2"
+  }
+}

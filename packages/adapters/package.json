@@ -1,0 +1,14 @@
+{
+  "name": "@cortex/adapters",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "cortex-setup": "./scripts/setup-clients.mjs",
+    "cortex-git-hook": "./scripts/git-episode-hook.mjs",
+    "cortex-quote-verify": "./scripts/quote-verifier.mjs"
+  },
+  "scripts": {
+    "setup": "node scripts/setup-clients.mjs"
+  }
+}

@@ -1,0 +1,42 @@
+# Local Development Stack (PostgreSQL 17 + pgvector 0.8 + Cortex Server)
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: cortex-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cortex
+      POSTGRES_PASSWORD: cortex_dev_password
+      POSTGRES_DB: cortex
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - cortex_pgdata:/var/lib/postgresql/data
+      - ../packages/db/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cortex -d cortex"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  cortex:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+    container_name: cortex-server
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - ../.env
+    environment:
+      DATABASE_URL: postgres://cortex:cortex_dev_password@postgres:5432/cortex
+      DATABASE_DIRECT_URL: postgres://cortex:cortex_dev_password@postgres:5432/cortex
+      PORT: "8787"
+      HOST: "0.0.0.0"
+    ports:
+      - "127.0.0.1:8787:8787"
+
+volumes:
+  cortex_pgdata:

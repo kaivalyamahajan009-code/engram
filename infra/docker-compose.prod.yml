@@ -1,0 +1,27 @@
+# Production Stack — AWS Mumbai (ap-south-1) + Supabase Pro (ap-south-1) + Tailscale
+# Binds ONLY to localhost:8787; Tailscale Serve exposes HTTPS exclusively to your tailnet!
+services:
+  cortex:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+    container_name: cortex-mcp
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    environment:
+      NODE_ENV: production
+      PORT: "8787"
+      HOST: "0.0.0.0"
+    ports:
+      - "127.0.0.1:8787:8787"
+    volumes:
+      - cortex_vault:/app/.vault-work
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  cortex_vault:

@@ -1,0 +1,10 @@
+{
+  "name": "@cortex/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": { "typecheck": "tsc --noEmit", "build": "tsc --noEmit", "migrate": "bun run src/migrate.ts" },
+  "dependencies": { "@cortex/kernel": "workspace:*", "postgres": "^3.4.7", "zod": "^4.1.0" },
+  "devDependencies": { "@electric-sql/pglite": "0.3.15" }
+}
