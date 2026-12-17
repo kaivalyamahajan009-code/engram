@@ -15,7 +15,11 @@ import {
   RotateCcw,
   Search,
   ShieldCheck,
-  Tag,
+  SlidersHorizontal,
+  FileText,
+  Bookmark,
+  ListChecks,
+  Lightbulb,
   Trash2,
   X,
 } from "lucide-react"
@@ -42,6 +46,8 @@ import type {
   ScopeKind,
 } from "../types"
 import {
+  agentDisplayName,
+  scopeDisplayName,
   formatRelativeTime,
   formatShortDateTime,
   toDatetimeLocalValue,
@@ -104,6 +110,7 @@ export function Explorer({
   const { pushToast } = useToast()
 
   // Filter state
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [query, setQuery] = useState("")
   const [scope, setScope] = useState("all")
   const [tier, setTier] = useState("all")
@@ -130,7 +137,7 @@ export function Explorer({
   const [drawerBusy, setDrawerBusy] = useState(false)
   const [drawerClosing, setDrawerClosing] = useState(false)
 
-  // Add Human Memory Modal
+  // Add memory Modal
   const [addOpen, setAddOpen] = useState(false)
   const [newMem, setNewMem] = useState<CreateHumanMemoryPayload>({
     content: "",
@@ -161,7 +168,10 @@ export function Explorer({
   }, [openAddModalSignal])
 
   useEffect(() => {
-    void api.listProjects().then((r) => setProjects(r.items)).catch(() => {})
+    void api
+      .listProjects()
+      .then((r) => setProjects(r.items))
+      .catch(() => {})
   }, [])
 
   const loadMemories = async () => {
@@ -348,12 +358,9 @@ export function Explorer({
     setCreating(true)
     try {
       const created = await api.createHumanMemory(newMem)
-      pushToast(
-        newMem.is_user_rule
-          ? "Created [user-approved rule]"
-          : "Added human-trust memory",
-        { description: `${created.id} · ${created.scope} scope` },
-      )
+      pushToast(newMem.is_user_rule ? "Saved user rule" : "Added human-trust memory", {
+        description: `${created.id} · ${created.scope} scope`,
+      })
       setAddOpen(false)
       setNewMem((prev) => ({ ...prev, content: "", context: "", subject: "", attribute: "" }))
       await loadMemories()
@@ -397,109 +404,116 @@ export function Explorer({
     agent !== "all" ||
     asOfLocal !== ""
 
+  const count = [scope, tier, kind, status, agent].filter((v) => v !== "all").length + Number(!!asOfLocal)
   return (
-    <div className="space-y-4 animate-fade-in">
-      {/* Top Action + Search Row */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="relative flex-1 min-w-[240px] max-w-xl">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted" />
+    <div className="archive animate-fade-in">
+      <div className="archive-tools">
+        <label className="search-box">
+          <Search size={16} />
           <input
+            type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search content, slot keys, quotes, project names, or memory ID..."
-            className="w-full rounded-xl border border-hairline surface-card py-2 pr-3 pl-9 text-sm text-primary placeholder:text-muted focus:border-indigo-500/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
+            aria-label="Search memories"
+            placeholder="Search memories…"
           />
-        </div>
-
+        </label>
         <button
-          type="button"
-          onClick={() => setAddOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500"
+          className="action"
+          aria-expanded={filtersOpen}
+          aria-pressed={filtersOpen || count > 0}
+          onClick={() => setFiltersOpen(!filtersOpen)}
         >
-          <Plus className="h-3.5 w-3.5" />
-          Add Human Memory
+          <SlidersHorizontal />
+          Filters{count ? " · " + count : ""}
+        </button>
+        <button className="action primary" onClick={() => setAddOpen(true)}>
+          <Plus />
+          Add memory
         </button>
       </div>
-
-      {/* Multi-Facet Filter Bar + Bi-Temporal as_of Time-Travel */}
-      <div className="surface-card rounded-xl p-3.5 space-y-3">
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-          {[
-            { label: "Scope", val: scope, set: setScope, opts: SCOPE_OPTIONS },
-            { label: "Tier", val: tier, set: setTier, opts: TIER_OPTIONS },
-            { label: "Kind", val: kind, set: setKind, opts: KIND_OPTIONS },
-            { label: "Status", val: status, set: setStatus, opts: STATUS_OPTIONS },
-            { label: "Agent", val: agent, set: setAgent, opts: AGENT_OPTIONS },
-          ].map((f) => (
-            <label key={f.label} className="flex flex-col gap-1">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted">
-                {f.label}
-              </span>
-              <select
-                value={f.val}
-                onChange={(e) => f.set(e.target.value)}
-                className="rounded-lg border border-hairline surface-elevated px-2.5 py-1.5 text-xs font-medium text-primary focus:border-indigo-500/50 focus:outline-none"
-              >
-                {f.opts.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt === "all" ? `All ${f.label}s` : opt}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ))}
-        </div>
-
-        {/* Bi-Temporal Time-Travel Row */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-secondary">
-              <CalendarClock className="h-4 w-4 text-indigo-400" />
-              <span>Bi-Temporal Time-Travel</span>
-              <code className="rounded bg-indigo-500/12 px-1 py-0.5 font-mono text-[10px] text-indigo-500 dark:text-indigo-300">
-                as_of
-              </code>
-            </div>
-            <input
-              type="datetime-local"
-              value={asOfLocal}
-              onChange={(e) => setAsOfLocal(e.target.value)}
-              className="rounded-lg border border-hairline surface-elevated px-2.5 py-1 font-mono text-xs text-primary focus:border-indigo-500/50 focus:outline-none"
-            />
-            <div className="inline-flex items-center gap-1">
-              {[
-                { label: "Now", days: 0 },
-                { label: "-24h", days: 1 },
-                { label: "-7d", days: 7 },
-                { label: "-30d", days: 30 },
-              ].map((p) => (
-                <button
-                  key={p.label}
-                  type="button"
-                  onClick={() => applyTimePreset(p.days)}
-                  className="rounded-md border border-hairline surface-elevated px-2 py-1 font-mono text-[11px] text-secondary hover:border-indigo-500/40 hover:text-primary"
+      {filtersOpen && (
+        <div className="space-y-4 border-b border-hairline py-5">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+            {[
+              { label: "Scope", val: scope, set: setScope, opts: SCOPE_OPTIONS },
+              { label: "Tier", val: tier, set: setTier, opts: TIER_OPTIONS },
+              { label: "Kind", val: kind, set: setKind, opts: KIND_OPTIONS },
+              { label: "Status", val: status, set: setStatus, opts: STATUS_OPTIONS },
+              { label: "Agent", val: agent, set: setAgent, opts: AGENT_OPTIONS },
+            ].map((f) => (
+              <label key={f.label} className="flex flex-col gap-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted">
+                  {f.label}
+                </span>
+                <select
+                  value={f.val}
+                  onChange={(e) => f.set(e.target.value)}
+                  className="rounded-lg border border-hairline surface-elevated px-2.5 py-1.5 text-xs font-medium text-primary focus:border-indigo-500/50 focus:outline-none"
                 >
-                  {p.label}
-                </button>
-              ))}
-            </div>
+                  {f.opts.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt === "all"
+                        ? "Any"
+                        : f.label === "Agent"
+                          ? agentDisplayName(opt)
+                          : opt.replaceAll("_", " ")}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
           </div>
 
-          <div className="flex items-center gap-3 text-xs text-muted">
-            <span className="font-mono tabular-nums">{total} memories</span>
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="inline-flex items-center gap-1 text-indigo-500 dark:text-indigo-400 hover:underline"
-              >
-                <RotateCcw className="h-3 w-3" />
-                Reset
-              </button>
-            )}
+          {/* Bi-Temporal Time-Travel Row */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-secondary">
+                <CalendarClock className="h-4 w-4 text-indigo-400" />
+                <span>Show memories as of</span>
+              </div>
+              <input
+                aria-label="Show memories as of"
+                type="datetime-local"
+                value={asOfLocal}
+                onChange={(e) => setAsOfLocal(e.target.value)}
+                className="rounded-lg border border-hairline surface-elevated px-2.5 py-1 font-mono text-xs text-primary focus:border-indigo-500/50 focus:outline-none"
+              />
+              <div className="inline-flex items-center gap-1">
+                {[
+                  { label: "Now", days: 0 },
+                  { label: "-24h", days: 1 },
+                  { label: "-7d", days: 7 },
+                  { label: "-30d", days: 30 },
+                ].map((p) => (
+                  <button
+                    key={p.label}
+                    type="button"
+                    onClick={() => applyTimePreset(p.days)}
+                    className="rounded-md border border-hairline surface-elevated px-2 py-1 font-mono text-[11px] text-secondary hover:border-indigo-500/40 hover:text-primary"
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 text-xs text-muted">
+              <span className="font-mono tabular-nums">{total} memories</span>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="inline-flex items-center gap-1 text-indigo-500 dark:text-indigo-400 hover:underline"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Reset
+                </button>
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Active Time-Travel Indicator */}
       {asOfLocal && (
@@ -507,11 +521,8 @@ export function Explorer({
           <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-200">
             <History className="h-4 w-4 shrink-0" />
             <span>
-              Viewing bi-temporal memory state valid as of{" "}
-              <strong className="font-mono">
-                {formatShortDateTime(new Date(asOfLocal).toISOString())}
-              </strong>
-              . Superseded versions valid at that moment are reconstructed.
+              Showing memories as of{" "}
+              <strong className="font-mono">{formatShortDateTime(new Date(asOfLocal).toISOString())}</strong>.
             </span>
           </div>
           <button
@@ -519,123 +530,71 @@ export function Explorer({
             onClick={() => setAsOfLocal("")}
             className="rounded-md border border-indigo-500/30 bg-indigo-500/15 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 dark:text-indigo-200 hover:bg-indigo-500/25"
           >
-            Return to Present
+            Back to now
           </button>
         </div>
       )}
 
-      {/* Memory List */}
-      {loading ? (
-        <div className="space-y-2.5">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-24 animate-pulse rounded-xl surface-card" />
-          ))}
-        </div>
-      ) : items.length === 0 ? (
-        <div className="surface-card rounded-2xl py-16 text-center">
-          <p className="text-sm font-medium text-primary">
-            No memories match the current filters
-          </p>
-          <p className="mt-1 text-xs text-muted">
-            Try clearing a scope/status filter or adjusting the bi-temporal as_of timestamp.
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-2.5">
-          {items.map((m) => {
-            const selected = activeId === m.id
-            return (
-              <div
-                key={m.id}
-                role="button"
-                tabIndex={0}
-                aria-label={`Inspect memory ${m.id}`}
-                onClick={() => setActiveId(m.id)}
-                onKeyDown={(e) => {
-                  if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
-                    e.preventDefault()
-                    setActiveId(m.id)
-                  }
-                }}
-                className={`group cursor-pointer rounded-xl surface-card p-4 transition ${
-                  selected
-                    ? "border-indigo-500/60 ring-1 ring-indigo-500/25"
-                    : "hover:border-strong"
-                }`}
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    {/* Badges */}
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <ScopeBadge scope={m.scope} />
-                      <TierBadge tier={m.tier} />
-                      <StatusBadge status={m.status} />
-                      <AgentBadge agent={m.agent_kind} />
-                      <TrustBadge trust={m.trust} isUserRule={m.is_user_rule} />
-                      {m.slot_key && (
-                        <span className="inline-flex items-center gap-1 rounded-md border border-hairline surface-elevated px-1.5 py-0.5 font-mono text-[10px] text-secondary">
-                          <Tag className="h-2.5 w-2.5 opacity-60" />
-                          {m.slot_key}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Content */}
-                    <p className="mt-2.5 text-[13.5px] font-medium leading-relaxed text-primary">
-                      {m.content}
-                    </p>
-
-                    {/* Context & Provenance Preview */}
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-                      <span className="truncate max-w-2xl">{m.context}</span>
-                      {m.quote && (
-                        <span className="inline-flex items-center gap-1 truncate max-w-md italic text-secondary">
-                          <Quote className="h-3 w-3 shrink-0 opacity-70" />
-                          “{m.quote}”
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Right Side Metrics + Pin */}
-                  <div className="flex shrink-0 flex-col items-end gap-2">
-                    <div className="flex items-center gap-1.5">
-                      <FsrsPill
-                        stabilityDays={m.fsrs_stability_days}
-                        retrievability={m.fsrs_retrievability}
-                      />
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          void handleQuickPin(m)
-                        }}
-                        title={m.pinned ? "Unpin memory" : "Pin memory"}
-                        aria-label={m.pinned ? "Unpin memory" : "Pin memory"}
-                        aria-pressed={m.pinned}
-                        className={`rounded-lg border p-1.5 transition ${
-                          m.pinned
-                            ? "border-indigo-500/35 bg-indigo-500/15 text-indigo-500 dark:text-indigo-300"
-                            : "border-hairline surface-elevated text-muted hover:text-primary"
-                        }`}
-                      >
-                        <Pin className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                    <div className="flex items-center gap-2 font-mono text-[11px] text-muted tabular-nums">
-                      <span>{m.id}</span>
-                      <span>·</span>
-                      <span>v{m.version}</span>
-                      <span>·</span>
-                      <span>{formatRelativeTime(m.updated_at)}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )
-          })}
-        </div>
+      <div className="archive-caption">
+        <span aria-live="polite">
+          {loading
+            ? "Searching…"
+            : (items.length < total ? items.length + " of " : "") +
+              total +
+              (total === 1 ? " memory" : " memories")}
+        </span>
+        {hasActiveFilters && !filtersOpen && <button onClick={resetFilters}>Clear filters</button>}
+      </div>
+      {items.length === 0 && (
+        <p className="empty-copy">
+          {loading ? "Loading memories…" : "No matching memories. Try a different search or clear filters."}
+        </p>
       )}
+      <div className="memory-list">
+        {items.map((m) => {
+          const Icon =
+            m.kind === "decision"
+              ? Lightbulb
+              : m.kind === "preference"
+                ? Bookmark
+                : m.tier === "procedural"
+                  ? ListChecks
+                  : m.tier === "episodic"
+                    ? History
+                    : FileText
+          const project = m.project_name?.replace(/^local-([a-f0-9]{4})[a-f0-9]{12,}$/i, "Local · $1")
+          return (
+            <article key={m.id} className={"memory-row" + (activeId === m.id ? " selected" : "")}>
+              <button type="button" className="memory-read" onClick={() => setActiveId(m.id)}>
+                <Icon className="memory-symbol" size={17} strokeWidth={1.6} />
+                <span className="memory-copy">
+                  <span className="memory-line">{m.content}</span>
+                  <span className="memory-source">
+                    <strong>{agentDisplayName(m.agent_kind)}</strong>
+                    <span>{project || scopeDisplayName(m.scope)}</span>
+                    <span>{m.kind.replaceAll("-", " ")}</span>
+                    {m.status !== "active" && <em>{m.status.replaceAll("_", " ")}</em>}
+                    {m.is_user_rule && <em>User rule</em>}
+                  </span>
+                </span>
+                <time title={formatShortDateTime(m.updated_at)} dateTime={m.updated_at}>
+                  {formatRelativeTime(m.updated_at)}
+                </time>
+              </button>
+              <button
+                type="button"
+                className="icon-btn"
+                title={m.pinned ? "Unpin memory" : "Pin memory"}
+                aria-label={m.pinned ? "Unpin memory" : "Pin memory"}
+                aria-pressed={m.pinned}
+                onClick={() => void handleQuickPin(m)}
+              >
+                <Pin fill={m.pinned ? "currentColor" : "none"} />
+              </button>
+            </article>
+          )
+        })}
+      </div>
 
       {/* Slide-Over Memory Inspector Drawer */}
       {activeId && (
@@ -657,7 +616,10 @@ export function Explorer({
             {/* Drawer Header */}
             <div className="flex items-center justify-between border-b border-hairline px-5 py-4">
               <div className="flex items-center gap-2.5">
-                <span className="font-mono text-xs font-semibold text-primary">
+                <span
+                  title={activeId}
+                  className="max-w-[min(45vw,300px)] truncate font-mono text-xs text-secondary"
+                >
                   {activeId}
                 </span>
                 <button
@@ -687,7 +649,7 @@ export function Explorer({
             </div>
 
             {/* Drawer Body */}
-            <div className="flex-1 overflow-y-auto p-5 space-y-5">
+            <div className="flex-1 overflow-y-auto p-5 space-y-5 [overflow-wrap:anywhere]">
               {detailLoading || !detail ? (
                 <div className="space-y-3">
                   <div className="h-24 animate-pulse rounded-xl surface-elevated" />
@@ -699,9 +661,7 @@ export function Explorer({
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={() =>
-                        setDrawerMode(drawerMode === "edit" ? "view" : "edit")
-                      }
+                      onClick={() => setDrawerMode(drawerMode === "edit" ? "view" : "edit")}
                       className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
                         drawerMode === "edit"
                           ? "border-indigo-500/40 bg-indigo-500/15 text-indigo-500 dark:text-indigo-300"
@@ -725,11 +685,7 @@ export function Explorer({
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
-                        setDrawerMode(
-                          drawerMode === "supersede" ? "view" : "supersede",
-                        )
-                      }
+                      onClick={() => setDrawerMode(drawerMode === "supersede" ? "view" : "supersede")}
                       className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
                         drawerMode === "supersede"
                           ? "border-amber-500/40 bg-amber-500/15 text-amber-500"
@@ -741,9 +697,7 @@ export function Explorer({
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
-                        setDrawerMode(drawerMode === "forget" ? "view" : "forget")
-                      }
+                      onClick={() => setDrawerMode(drawerMode === "forget" ? "view" : "forget")}
                       className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
                         drawerMode === "forget"
                           ? "border-rose-500/40 bg-rose-500/15 text-rose-500"
@@ -758,9 +712,7 @@ export function Explorer({
                   {/* Inline Action Forms */}
                   {drawerMode === "edit" && (
                     <div className="rounded-xl border border-indigo-500/35 surface-elevated p-4 space-y-3">
-                      <div className="text-xs font-semibold text-primary">
-                        Inline Edit Memory
-                      </div>
+                      <div className="text-xs font-semibold text-primary">Inline Edit Memory</div>
                       <textarea
                         value={editContent}
                         onChange={(e) => setEditContent(e.target.value)}
@@ -803,9 +755,7 @@ export function Explorer({
 
                   {drawerMode === "supersede" && (
                     <div className="rounded-xl border border-amber-500/35 surface-elevated p-4 space-y-3">
-                      <div className="text-xs font-semibold text-primary">
-                        Supersede with New Bi-Temporal Version
-                      </div>
+                      <div className="text-xs font-semibold text-primary">Save a new version</div>
                       <textarea
                         value={supersedeContent}
                         onChange={(e) => setSupersedeContent(e.target.value)}
@@ -829,11 +779,7 @@ export function Explorer({
                         </button>
                         <button
                           type="button"
-                          disabled={
-                            drawerBusy ||
-                            !supersedeContent.trim() ||
-                            !supersedeReason.trim()
-                          }
+                          disabled={drawerBusy || !supersedeContent.trim() || !supersedeReason.trim()}
                           onClick={() => void handleSupersede()}
                           className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-500 disabled:opacity-50"
                         >
@@ -849,7 +795,8 @@ export function Explorer({
                         Irreversible Forget & Hash Suppression
                       </div>
                       <p className="text-xs text-secondary">
-                        Marks this record forgotten, purges retained source excerpts, and writes a non-reversible SHA-256 + shingle suppression entry.
+                        Marks this record forgotten, purges retained source excerpts, and writes a
+                        non-reversible SHA-256 + shingle suppression entry.
                       </p>
                       <input
                         value={forgetReason}
@@ -871,7 +818,7 @@ export function Explorer({
                           onClick={() => void handleForgetFromDrawer()}
                           className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
                         >
-                          Execute Forget
+                          Forget memory
                         </button>
                       </div>
                     </div>
@@ -883,10 +830,7 @@ export function Explorer({
                       <ScopeBadge scope={detail.memory.scope} />
                       <TierBadge tier={detail.memory.tier} />
                       <AgentBadge agent={detail.memory.agent_kind} />
-                      <TrustBadge
-                        trust={detail.memory.trust}
-                        isUserRule={detail.memory.is_user_rule}
-                      />
+                      <TrustBadge trust={detail.memory.trust} isUserRule={detail.memory.is_user_rule} />
                       <FsrsPill
                         stabilityDays={detail.memory.fsrs_stability_days}
                         retrievability={detail.memory.fsrs_retrievability}
@@ -895,9 +839,7 @@ export function Explorer({
                     <p className="mt-3 text-[15px] font-medium leading-relaxed text-primary">
                       {detail.memory.content}
                     </p>
-                    <p className="mt-2 text-xs leading-relaxed text-secondary">
-                      {detail.memory.context}
-                    </p>
+                    <p className="mt-2 text-xs leading-relaxed text-secondary">{detail.memory.context}</p>
                   </div>
 
                   {detail.conflicts.some((c) => c.state === "open") && (
@@ -905,7 +847,7 @@ export function Explorer({
                       <div className="flex items-start gap-2 text-rose-700 dark:text-rose-300">
                         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                         <div>
-                          <div className="font-semibold">[CONTESTED] slot</div>
+                          <div className="font-semibold">Conflicting memories</div>
                           <p className="mt-0.5 text-secondary">
                             {detail.conflicts
                               .filter((c) => c.state === "open")
@@ -930,26 +872,19 @@ export function Explorer({
                   {/* Metadata Grid */}
                   <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-hairline surface-elevated p-3.5 text-xs">
                     <div>
-                      <span className="text-[10px] uppercase tracking-wider text-muted">
-                        Slot Key
-                      </span>
-                      <div className="mt-0.5 font-mono text-primary">
-                        {detail.memory.slot_key ?? "—"}
-                      </div>
+                      <span className="text-[10px] uppercase tracking-wider text-muted">Slot Key</span>
+                      <div className="mt-0.5 font-mono text-primary">{detail.memory.slot_key ?? "—"}</div>
                     </div>
                     <div>
                       <span className="text-[10px] uppercase tracking-wider text-muted">
                         Project / Workspace
                       </span>
                       <div className="mt-0.5 text-primary">
-                        {detail.memory.project_name ?? "Global"} ·{" "}
-                        {detail.memory.workspace ?? "default"}
+                        {detail.memory.project_name ?? "Global"} · {detail.memory.workspace ?? "default"}
                       </div>
                     </div>
                     <div>
-                      <span className="text-[10px] uppercase tracking-wider text-muted">
-                        Kind / Evidence
-                      </span>
+                      <span className="text-[10px] uppercase tracking-wider text-muted">Kind / Evidence</span>
                       <div className="mt-0.5 font-mono text-primary">
                         {detail.memory.kind} · {detail.memory.evidence_type}
                       </div>
@@ -959,8 +894,7 @@ export function Explorer({
                         Importance / Confidence
                       </span>
                       <div className="mt-0.5 font-mono text-primary tabular-nums">
-                        {detail.memory.importance}/10 ·{" "}
-                        {Math.round(detail.memory.confidence * 100)}%
+                        {detail.memory.importance}/10 · {Math.round(detail.memory.confidence * 100)}%
                       </div>
                     </div>
                   </div>
@@ -1006,9 +940,7 @@ export function Explorer({
                             key={ent.id}
                             className="inline-flex items-center gap-2 rounded-lg border border-hairline surface-elevated px-2.5 py-1.5 text-xs"
                           >
-                            <span className="font-medium text-primary">
-                              {ent.name}
-                            </span>
+                            <span className="font-medium text-primary">{ent.name}</span>
                             <EntityTypeBadge type={ent.type} />
                           </div>
                         ))}
@@ -1020,7 +952,7 @@ export function Explorer({
                   <div className="space-y-2.5">
                     <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
                       <Clock className="h-3.5 w-3.5" />
-                      Bi-Temporal Version Chain ({detail.versions.length})
+                      Version history ({detail.versions.length})
                     </div>
                     <div className="relative space-y-3 pl-4 before:absolute before:top-2 before:bottom-2 before:left-1.5 before:w-px before:bg-indigo-500/30">
                       {[...detail.versions].reverse().map((v) => (
@@ -1040,20 +972,14 @@ export function Explorer({
                             <span className="inline-flex items-center gap-1 font-mono text-[10px] text-muted">
                               {formatShortDateTime(v.valid_from)}
                               <ArrowRight className="h-2.5 w-2.5" />
-                              {v.valid_until
-                                ? formatShortDateTime(v.valid_until)
-                                : "Present"}
+                              {v.valid_until ? formatShortDateTime(v.valid_until) : "Present"}
                             </span>
                           </div>
-                          <p className="mt-1.5 text-primary leading-relaxed">
-                            {v.content}
-                          </p>
+                          <p className="mt-1.5 text-primary leading-relaxed">{v.content}</p>
                           <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-muted font-mono">
                             <span>recorded {formatShortDateTime(v.recorded_at)}</span>
                             {v.superseded_by && (
-                              <span className="text-amber-500">
-                                · superseded_by {v.superseded_by}
-                              </span>
+                              <span className="text-amber-500">· superseded_by {v.superseded_by}</span>
                             )}
                             {v.reason && <span>· {v.reason}</span>}
                           </div>
@@ -1075,13 +1001,9 @@ export function Explorer({
                             className="flex items-start justify-between gap-3 px-3 py-2 text-xs"
                           >
                             <div className="min-w-0">
-                              <span className="font-mono font-semibold text-primary">
-                                {ev.action}
-                              </span>
+                              <span className="font-mono font-semibold text-primary">{ev.action}</span>
                               <span className="text-muted"> · {ev.actor}</span>
-                              {ev.note && (
-                                <p className="mt-0.5 truncate text-secondary">{ev.note}</p>
-                              )}
+                              {ev.note && <p className="mt-0.5 truncate text-secondary">{ev.note}</p>}
                             </div>
                             <span className="shrink-0 font-mono text-[10px] text-muted">
                               {formatRelativeTime(ev.created_at)}
@@ -1098,7 +1020,7 @@ export function Explorer({
         </div>
       )}
 
-      {/* + Add Human Memory Modal */}
+      {/* + Add memory Modal */}
       {addOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4 backdrop-blur-xs animate-fade-in"
@@ -1114,7 +1036,7 @@ export function Explorer({
             <div className="flex items-center justify-between border-b border-hairline px-5 py-4">
               <div>
                 <h3 id="add-memory-title" className="text-sm font-semibold text-primary">
-                  Add Human Memory
+                  Add memory
                 </h3>
                 <p className="text-[11px] text-muted">
                   Direct human-trust creation (trust = "human") — bypasses agent review queue.
@@ -1132,10 +1054,7 @@ export function Explorer({
 
             <form onSubmit={handleCreateHumanMemory} className="space-y-4 p-5">
               <div>
-                <label
-                  htmlFor="new-memory-content"
-                  className="mb-1 block text-xs font-medium text-secondary"
-                >
+                <label htmlFor="new-memory-content" className="mb-1 block text-xs font-medium text-secondary">
                   Memory Content
                 </label>
                 <textarea
@@ -1145,19 +1064,14 @@ export function Explorer({
                   maxLength={1500}
                   rows={3}
                   value={newMem.content}
-                  onChange={(e) =>
-                    setNewMem((p) => ({ ...p, content: e.target.value }))
-                  }
+                  onChange={(e) => setNewMem((p) => ({ ...p, content: e.target.value }))}
                   placeholder="e.g. Never run destructive migrations without creating an explicit backup snapshot first."
                   className="w-full rounded-lg border border-hairline surface-elevated p-2.5 text-sm text-primary placeholder:text-muted focus:border-indigo-500/50 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label
-                  htmlFor="new-memory-context"
-                  className="mb-1 block text-xs font-medium text-secondary"
-                >
+                <label htmlFor="new-memory-context" className="mb-1 block text-xs font-medium text-secondary">
                   Specific Context (min 10 chars, never "general")
                 </label>
                 <input
@@ -1165,9 +1079,7 @@ export function Explorer({
                   required
                   minLength={10}
                   value={newMem.context}
-                  onChange={(e) =>
-                    setNewMem((p) => ({ ...p, context: e.target.value }))
-                  }
+                  onChange={(e) => setNewMem((p) => ({ ...p, context: e.target.value }))}
                   placeholder="Where and why this rule/fact applies..."
                   className="w-full rounded-lg border border-hairline surface-elevated px-3 py-2 text-xs text-primary placeholder:text-muted focus:border-indigo-500/50 focus:outline-none"
                 />
@@ -1240,9 +1152,7 @@ export function Explorer({
                     min={1}
                     max={10}
                     value={newMem.importance}
-                    onChange={(e) =>
-                      setNewMem((p) => ({ ...p, importance: Number(e.target.value) }))
-                    }
+                    onChange={(e) => setNewMem((p) => ({ ...p, importance: Number(e.target.value) }))}
                     className="mt-1.5 w-full accent-indigo-500"
                   />
                 </label>
@@ -1275,9 +1185,7 @@ export function Explorer({
                   <span className="mb-1 block text-[11px] text-muted">Workspace</span>
                   <input
                     value={newMem.workspace ?? ""}
-                    onChange={(e) =>
-                      setNewMem((p) => ({ ...p, workspace: e.target.value }))
-                    }
+                    onChange={(e) => setNewMem((p) => ({ ...p, workspace: e.target.value }))}
                     placeholder="personal"
                     className="w-full rounded-lg border border-hairline surface-elevated px-2.5 py-1.5 text-xs text-primary"
                   />
@@ -1286,9 +1194,7 @@ export function Explorer({
                   <span className="mb-1 block text-[11px] text-muted">Subject</span>
                   <input
                     value={newMem.subject ?? ""}
-                    onChange={(e) =>
-                      setNewMem((p) => ({ ...p, subject: e.target.value }))
-                    }
+                    onChange={(e) => setNewMem((p) => ({ ...p, subject: e.target.value }))}
                     placeholder="e.g. toolchain"
                     className="w-full rounded-lg border border-hairline surface-elevated px-2.5 py-1.5 text-xs text-primary"
                   />
@@ -1297,9 +1203,7 @@ export function Explorer({
                   <span className="mb-1 block text-[11px] text-muted">Attribute</span>
                   <input
                     value={newMem.attribute ?? ""}
-                    onChange={(e) =>
-                      setNewMem((p) => ({ ...p, attribute: e.target.value }))
-                    }
+                    onChange={(e) => setNewMem((p) => ({ ...p, attribute: e.target.value }))}
                     placeholder="e.g. migrations"
                     className="w-full rounded-lg border border-hairline surface-elevated px-2.5 py-1.5 text-xs text-primary"
                   />
@@ -1322,7 +1226,7 @@ export function Explorer({
                 <div className="text-xs">
                   <div className="flex items-center gap-1.5 font-semibold text-indigo-600 dark:text-indigo-300">
                     <ShieldCheck className="h-3.5 w-3.5" />
-                    Tag as [user-approved rule]
+                    Save as a user-approved rule
                   </div>
                   <p className="mt-0.5 text-[11px] text-secondary">
                     Elevated instruction-safe trust tier injected into every authorized agent session.
@@ -1343,7 +1247,7 @@ export function Explorer({
                   disabled={creating}
                   className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
                 >
-                  {creating ? "Saving..." : "Create Human Memory"}
+                  {creating ? "Saving..." : "Save memory"}
                 </button>
               </div>
             </form>

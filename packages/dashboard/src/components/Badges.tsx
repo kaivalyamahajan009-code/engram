@@ -19,26 +19,7 @@ import type {
 } from "../types"
 import { agentDisplayName, scopeDisplayName, tierDisplayName } from "../utils/format"
 
-const scopeStyles: Record<ScopeKind, string> = {
-  global:
-    "bg-indigo-500/12 text-indigo-600 dark:text-indigo-300 border-indigo-500/25",
-  workspace:
-    "bg-cyan-500/12 text-cyan-700 dark:text-cyan-300 border-cyan-500/25",
-  project:
-    "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
-  session:
-    "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/25",
-  agent_private:
-    "bg-purple-500/12 text-purple-700 dark:text-purple-300 border-purple-500/25",
-}
-
-const tierStyles: Record<MemoryTier, string> = {
-  working: "bg-slate-500/12 text-slate-600 dark:text-slate-300 border-slate-500/20",
-  episodic: "bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-500/20",
-  semantic: "bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/20",
-  procedural: "bg-teal-500/12 text-teal-700 dark:text-teal-300 border-teal-500/20",
-  prospective: "bg-orange-500/12 text-orange-700 dark:text-orange-300 border-orange-500/20",
-}
+const detailStyle = "bg-elevated text-secondary border-hairline"
 
 const statusStyles: Record<MemoryStatus, string> = {
   active:
@@ -61,39 +42,13 @@ const statusStyles: Record<MemoryStatus, string> = {
     "bg-zinc-500/10 text-zinc-500 dark:text-zinc-400 border-zinc-500/20 line-through",
 }
 
-const agentColors: Record<AgentKind, string> = {
-  "claude-code":
-    "bg-orange-500/12 text-orange-700 dark:text-orange-300 border-orange-500/25",
-  codex:
-    "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
-  cursor:
-    "bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-500/25",
-  opencode:
-    "bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/25",
-  "gemini-cli":
-    "bg-blue-500/12 text-blue-700 dark:text-blue-300 border-blue-500/25",
-  antigravity:
-    "bg-fuchsia-500/12 text-fuchsia-700 dark:text-fuchsia-300 border-fuchsia-500/25",
-  human:
-    "bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border-indigo-500/25",
-}
-
-const entityColors: Record<EntityType, string> = {
-  person: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30",
-  project: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
-  tool: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30",
-  service: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/30",
-  decision: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30",
-  concept: "bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/30",
-}
-
 export const ENTITY_HEX: Record<EntityType, string> = {
-  person: "#818cf8",
-  project: "#34d399",
-  tool: "#fbbf24",
-  service: "#22d3ee",
-  decision: "#fb7185",
-  concept: "#a78bfa",
+  person: "#ed8293",
+  project: "#f57b45",
+  tool: "#5cbda9",
+  service: "#579fe1",
+  decision: "#d9ac48",
+  concept: "#a99ad1",
 }
 
 export function ScopeBadge({ scope }: { scope: ScopeKind }) {
@@ -105,7 +60,7 @@ export function ScopeBadge({ scope }: { scope: ScopeKind }) {
         : Layers
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium ${scopeStyles[scope] ?? scopeStyles.project}`}
+      className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium ${detailStyle}`}
     >
       <Icon className="h-2.5 w-2.5 opacity-80" />
       {scopeDisplayName(scope)}
@@ -116,7 +71,7 @@ export function ScopeBadge({ scope }: { scope: ScopeKind }) {
 export function TierBadge({ tier }: { tier: MemoryTier }) {
   return (
     <span
-      className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-medium ${tierStyles[tier] ?? tierStyles.semantic}`}
+      className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-medium ${detailStyle}`}
     >
       {tierDisplayName(tier)}
     </span>
@@ -128,7 +83,7 @@ export function StatusBadge({ status }: { status: MemoryStatus }) {
     status === "pending_review"
       ? "Pending Review"
       : status === "conflicted"
-        ? "[CONTESTED]"
+        ? "Conflict"
         : status.charAt(0).toUpperCase() + status.slice(1)
   return (
     <span
@@ -150,11 +105,8 @@ export function StatusBadge({ status }: { status: MemoryStatus }) {
   )
 }
 
-const neutralAgentStyle =
-  "bg-slate-500/10 text-slate-600 dark:text-slate-300 border-slate-500/25 border-dashed"
-
 export function AgentBadge({ agent }: { agent: AgentKind | string }) {
-  const key = agent in agentColors ? (agent as AgentKind) : null
+  const key = agent
   const Icon =
     key === "human"
       ? User
@@ -167,7 +119,7 @@ export function AgentBadge({ agent }: { agent: AgentKind | string }) {
             : Bot
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap ${key ? agentColors[key] : neutralAgentStyle}`}
+      className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap ${detailStyle}`}
     >
       <Icon className="h-2.5 w-2.5 opacity-85" />
       {agentDisplayName(agent)}
@@ -186,7 +138,7 @@ export function TrustBadge({
     return (
       <span className="inline-flex items-center gap-1 rounded-md border border-indigo-500/35 bg-indigo-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-indigo-600 dark:text-indigo-300">
         <ShieldCheck className="h-3 w-3" />
-        [user-approved rule]
+        User rule
       </span>
     )
   }
@@ -208,7 +160,7 @@ export function TrustBadge({
 export function EntityTypeBadge({ type }: { type: EntityType }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-[11px] font-medium capitalize ${entityColors[type]}`}
+      className={`inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-[11px] font-medium capitalize ${detailStyle}`}
     >
       <span
         className="h-1.5 w-1.5 rounded-full"

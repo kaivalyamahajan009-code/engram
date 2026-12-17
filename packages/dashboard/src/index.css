@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "./workspace.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -9,7 +11,7 @@
  * that participate in variants and the utilities cascade layer.
  */
 @theme inline {
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --color-canvas: var(--bg-canvas);
@@ -27,32 +29,41 @@
 @layer base {
   :root {
     color-scheme: light;
-    --bg-canvas: #f6f7f9;
-    --bg-surface: #ffffff;
-    --bg-elevated: #f1f3f7;
-    --bg-subtle: #ebedf2;
-    --border-hairline: rgba(15, 23, 42, 0.085);
-    --border-strong: rgba(15, 23, 42, 0.16);
-    --text-primary: #0f172a;
-    --text-secondary: #475569;
-    --text-muted: #64748b;
-    --accent: #4f46e5;
-    --accent-soft: rgba(79, 70, 229, 0.1);
+    --bg-canvas: #fdfdfa;
+    --bg-surface: #f7f7f4;
+    --bg-elevated: #fff;
+    --bg-subtle: #eeeeea;
+    --border-hairline: #e4e4df;
+    --border-strong: #cdcdc7;
+    --text-primary: #232321;
+    --text-secondary: #52524f;
+    --text-muted: #6e6d67;
+    --accent: #bd441c;
+    --accent-soft: #fbece4;
+    --color-indigo-400: #bd441c;
+    --color-indigo-500: #ce522c;
+    --color-indigo-600: #b4411d;
+    --color-indigo-700: #913216;
   }
 
   html.dark {
     color-scheme: dark;
-    --bg-canvas: #090a0f;
-    --bg-surface: #0f1118;
-    --bg-elevated: #151822;
-    --bg-subtle: #1c202e;
-    --border-hairline: rgba(255, 255, 255, 0.075);
-    --border-strong: rgba(255, 255, 255, 0.14);
-    --text-primary: #f1f5f9;
-    --text-secondary: #94a3b8;
-    --text-muted: #64748b;
-    --accent: #818cf8;
-    --accent-soft: rgba(129, 140, 248, 0.12);
+    --bg-canvas: #141515;
+    --bg-surface: #191a1a;
+    --bg-elevated: #202121;
+    --bg-subtle: #272828;
+    --border-hairline: #2c2e2d;
+    --border-strong: #424443;
+    --text-primary: #f2f1eb;
+    --text-secondary: #bcbeb9;
+    --text-muted: #939792;
+    --accent: #ff9063;
+    --accent-soft: #3a2821;
+    --color-indigo-200: #ffd7c4;
+    --color-indigo-300: #ffae87;
+    --color-indigo-400: #ff9063;
+    --color-indigo-500: #e77143;
+    --color-indigo-600: #bd461b;
   }
 
   *,

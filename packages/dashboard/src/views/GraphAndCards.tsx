@@ -1,36 +1,24 @@
 import {
   ArrowRight,
-  BookOpen,
+  Minus,
   Compass,
   FolderGit2,
-  GitBranch,
+  Plus,
   Maximize2,
   RefreshCw,
   Search,
   Sparkles,
   UserCircle2,
   X,
-  ZoomIn,
-  ZoomOut,
 } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { KeyboardEvent, PointerEvent } from "react"
 import { api } from "../api/client"
-import {
-  AgentBadge,
-  ENTITY_HEX,
-  EntityTypeBadge,
-  StatusBadge,
-} from "../components/Badges"
+import { AgentBadge, ENTITY_HEX, StatusBadge } from "../components/Badges"
 import { useToast } from "../components/Toast"
-import type {
-  EntityType,
-  GraphEdge,
-  GraphNode,
-  MemoryRecord,
-  MentalModelCard,
-} from "../types"
-import { formatRelativeTime } from "../utils/format"
+import type { EntityType, GraphEdge, GraphNode, MemoryRecord, MentalModelCard } from "../types"
+import { layout, graphLinks, placeLabels } from "./graphLayout"
+import { agentDisplayName, formatRelativeTime } from "../utils/format"
 
 interface GraphAndCardsProps {
   initialEntityId?: string | null
@@ -38,23 +26,8 @@ interface GraphAndCardsProps {
   onMutated: () => void
 }
 
-const ENTITY_TYPES: EntityType[] = [
-  "person",
-  "project",
-  "tool",
-  "service",
-  "decision",
-  "concept",
-]
+const ENTITY_TYPES: EntityType[] = ["person", "project", "tool", "service", "decision", "concept"]
 
-interface PositionedNode extends GraphNode {
-  x: number
-  y: number
-  radius: number
-}
-
-const VIEW_W = 900
-const VIEW_H = 520
 const MIN_ZOOM = 0.5
 const MAX_ZOOM = 2.6
 
@@ -81,105 +54,9 @@ function toViewBoxPoint(svg: SVGSVGElement, clientX: number, clientY: number) {
   return { x: pt.x, y: pt.y }
 }
 
-function computeGraphLayout(
-  nodes: GraphNode[],
-  edges: GraphEdge[],
-  width: number,
-  height: number,
-): PositionedNode[] {
-  if (nodes.length === 0) return []
-  const cx = width / 2
-  const cy = height / 2
-
-  // Deterministic initial placement grouped softly by entity type
-  const degreeMap = new Map<string, number>()
-  for (const e of edges) {
-    degreeMap.set(e.source, (degreeMap.get(e.source) ?? 0) + 1)
-    degreeMap.set(e.target, (degreeMap.get(e.target) ?? 0) + 1)
-  }
-
-  const pts = nodes.map((n, idx) => {
-    const angle = (idx / nodes.length) * Math.PI * 2 - Math.PI / 2
-    const deg = degreeMap.get(n.id) ?? 1
-    const ring = deg >= 5 ? 95 : deg >= 3 ? 195 : 275
-    return {
-      ...n,
-      x: cx + Math.cos(angle) * ring * 1.18,
-      y: cy + Math.sin(angle) * ring * 0.85,
-      vx: 0,
-      vy: 0,
-      radius: Math.min(26, Math.max(13, 11 + deg * 1.9)),
-    }
-  })
-
-  const byId = new Map(pts.map((p) => [p.id, p]))
-
-  // Run lightweight deterministic force iterations for crisp, zero-overlap spacing
-  for (let iter = 0; iter < 95; iter++) {
-    // Repulsion
-    for (let i = 0; i < pts.length; i++) {
-      for (let j = i + 1; j < pts.length; j++) {
-        const a = pts[i]
-        const b = pts[j]
-        const dx = b.x - a.x || 0.01
-        const dy = b.y - a.y || 0.01
-        const distSq = dx * dx + dy * dy
-        const dist = Math.sqrt(distSq)
-        const force = 5200 / Math.max(distSq, 900)
-        const fx = (dx / dist) * force
-        const fy = (dy / dist) * force
-        a.vx -= fx
-        a.vy -= fy
-        b.vx += fx
-        b.vy += fy
-      }
-    }
-
-    // Spring attraction on edges
-    for (const e of edges) {
-      const a = byId.get(e.source)
-      const b = byId.get(e.target)
-      if (!a || !b) continue
-      const dx = b.x - a.x
-      const dy = b.y - a.y
-      const dist = Math.sqrt(dx * dx + dy * dy) || 1
-      const targetLen = 148
-      const spring = (dist - targetLen) * 0.016
-      const fx = (dx / dist) * spring
-      const fy = (dy / dist) * spring
-      a.vx += fx
-      a.vy += fy
-      b.vx -= fx
-      b.vy -= fy
-    }
-
-    // Center gravity & damping
-    for (const p of pts) {
-      p.vx += (cx - p.x) * 0.008
-      p.vy += (cy - p.y) * 0.011
-      p.vx *= 0.82
-      p.vy *= 0.82
-      p.x += p.vx
-      p.y += p.vy
-    }
-  }
-
-  const marginX = 48
-  const marginY = 36
-  return pts.map(({ vx: _vx, vy: _vy, ...rest }) => ({
-    ...rest,
-    x: Math.min(width - marginX, Math.max(marginX, rest.x)),
-    y: Math.min(height - marginY - 14, Math.max(marginY, rest.y)),
-  }))
-}
-
-export function GraphAndCards({
-  initialEntityId,
-  onJumpToMemory,
-  onMutated,
-}: GraphAndCardsProps) {
+export function GraphAndCards({ initialEntityId, onJumpToMemory, onMutated }: GraphAndCardsProps) {
   const { pushToast } = useToast()
-  const [section, setSection] = useState<"all" | "graph" | "cards" | "loops">("all")
+  const [section, setSection] = useState<"index" | "graph" | "cards" | "loops">("graph")
   const [nodes, setNodes] = useState<GraphNode[]>([])
   const [edges, setEdges] = useState<GraphEdge[]>([])
   const [cards, setCards] = useState<MentalModelCard[]>([])
@@ -190,12 +67,8 @@ export function GraphAndCards({
 
   // Graph interaction state
   const [search, setSearch] = useState("")
-  const [enabledTypes, setEnabledTypes] = useState<Set<EntityType>>(
-    () => new Set(ENTITY_TYPES),
-  )
-  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(
-    initialEntityId ?? null,
-  )
+  const [enabledTypes, setEnabledTypes] = useState<Set<EntityType>>(() => new Set(ENTITY_TYPES))
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(initialEntityId ?? null)
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null)
   const [view, setView] = useState<ViewTransform>(IDENTITY_VIEW)
   const [panning, setPanning] = useState(false)
@@ -210,6 +83,9 @@ export function GraphAndCards({
   useEffect(() => {
     if (initialEntityId) {
       setSelectedNodeId(initialEntityId)
+      setSection("graph")
+      setEnabledTypes(new Set(ENTITY_TYPES))
+      setSearch("")
     }
   }, [initialEntityId])
 
@@ -226,13 +102,8 @@ export function GraphAndCards({
       setCards(c.items)
       setAllMemories(mems.items)
       setOpenLoops(
-        mems.items.filter(
-          (m) => m.tier === "prospective" || m.kind === "open-loop" || Boolean(m.handoff_to),
-        ),
+        mems.items.filter((m) => m.tier === "prospective" || m.kind === "open-loop" || Boolean(m.handoff_to)),
       )
-      if (!selectedNodeId && g.nodes.length > 0) {
-        setSelectedNodeId(g.nodes[1]?.id ?? g.nodes[0].id)
-      }
     } catch (err) {
       pushToast("Failed to load knowledge graph & cards", {
         kind: "error",
@@ -247,15 +118,29 @@ export function GraphAndCards({
     void loadAll()
   }, [])
 
+  const [shared, setShared] = useState(true)
+  const surface = useRef<HTMLDivElement>(null)
+  const [{ width: VIEW_W, height: VIEW_H }, setSize] = useState({ width: 1000, height: 600 })
+  useEffect(() => {
+    const el = surface.current
+    if (!el) return
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect
+      if (width && height) {
+        setSize({ width, height })
+        setView(IDENTITY_VIEW)
+      }
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [loading, section])
+  const links = useMemo(() => graphLinks(nodes, edges, shared), [nodes, edges, shared])
   const positioned = useMemo(
-    () => computeGraphLayout(nodes, edges, VIEW_W, VIEW_H),
-    [nodes, edges],
+    () => layout(nodes, links, VIEW_W, VIEW_H - (VIEW_W < 550 ? 48 : 0)),
+    [nodes, links, VIEW_W, VIEW_H],
   )
 
-  const nodeMap = useMemo(
-    () => new Map(positioned.map((n) => [n.id, n])),
-    [positioned],
-  )
+  const nodeMap = useMemo(() => new Map(positioned.map((n) => [n.id, n])), [positioned])
 
   const visibleNodeIds = useMemo(() => {
     const set = new Set<string>()
@@ -265,6 +150,10 @@ export function GraphAndCards({
     return set
   }, [positioned, enabledTypes])
 
+  const visibleLinks = links.filter((e) => visibleNodeIds.has(e.source) && visibleNodeIds.has(e.target))
+  useEffect(() => {
+    if (selectedNodeId && !loading && !visibleNodeIds.has(selectedNodeId)) setSelectedNodeId(null)
+  }, [visibleNodeIds, selectedNodeId, loading])
   const searchLower = search.trim().toLowerCase()
   const matchedNodeIds = useMemo(() => {
     if (!searchLower) return null
@@ -281,13 +170,11 @@ export function GraphAndCards({
     return set
   }, [positioned, searchLower])
 
-  const selectedNode = selectedNodeId ? nodeMap.get(selectedNodeId) ?? null : null
+  const selectedNode = selectedNodeId ? (nodeMap.get(selectedNodeId) ?? null) : null
 
   const connectedEdges = useMemo(() => {
     if (!selectedNode) return []
-    return edges.filter(
-      (e) => e.source === selectedNode.id || e.target === selectedNode.id,
-    )
+    return edges.filter((e) => e.source === selectedNode.id || e.target === selectedNode.id)
   }, [edges, selectedNode])
 
   const citingMemories = useMemo(() => {
@@ -348,8 +235,7 @@ export function GraphAndCards({
     return () => svg.removeEventListener("wheel", onWheel)
   }, [loading, section])
 
-  const zoomBy = (factor: number) =>
-    setView((v) => zoomAround(v, v.k * factor, VIEW_W / 2, VIEW_H / 2))
+  const zoomBy = (factor: number) => setView((v) => zoomAround(v, v.k * factor, VIEW_W / 2, VIEW_H / 2))
 
   const handleNodeKeyDown = (e: KeyboardEvent<SVGGElement>, id: string) => {
     if (e.key === "Enter" || e.key === " ") {
@@ -383,619 +269,506 @@ export function GraphAndCards({
     }
   }
 
-  const activeFocusId = hoveredNodeId ?? selectedNodeId
+  const focus = selectedNodeId ?? hoveredNodeId
+  const relevant = new Set<string>()
+  if (focus) {
+    relevant.add(focus)
+    for (const e of visibleLinks) {
+      if (e.source === focus) relevant.add(e.target)
+      if (e.target === focus) relevant.add(e.source)
+    }
+  }
+  const matches = positioned.filter(
+    (n) => visibleNodeIds.has(n.id) && (!matchedNodeIds || matchedNodeIds.has(n.id)),
+  )
+  const pick = (id: string | null) => {
+    setSelectedNodeId(id)
+    setHoveredNodeId(null)
+    if (id && section === "index") setSection("graph")
+    if (id) {
+      const p = nodeMap.get(id)
+      if (p && (view.k !== 1 || view.x || view.y))
+        setView((v) => ({ ...v, x: VIEW_W / 2 - p.x * v.k, y: VIEW_H / 2 - p.y * v.k }))
+    }
+  }
+  const labels = placeLabels(
+    positioned.filter((p) => visibleNodeIds.has(p.id)),
+    view,
+    VIEW_W,
+    VIEW_H,
+    hoveredNodeId ?? (searchLower ? matches[0]?.id : selectedNodeId) ?? null,
+  )
+  const directCount = visibleLinks.filter((l) => !l.shared).length
+  const controls = (
+    <div className="graph-tools">
+      <label className="search-box">
+        <Search size={15} />
+        <input
+          type="search"
+          aria-label="Find an entity"
+          placeholder="Find an entity…"
+          value={search}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && matches[0]) pick(matches[0].id)
+          }}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </label>
+      <div className="type-keys">
+        {ENTITY_TYPES.map((t) => (
+          <button key={t} aria-pressed={enabledTypes.has(t)} onClick={() => toggleType(t)}>
+            <i className="key-dot" style={{ background: ENTITY_HEX[t] }} />
+            {t}
+          </button>
+        ))}
+        {enabledTypes.size < ENTITY_TYPES.length && (
+          <button onClick={() => setEnabledTypes(new Set(ENTITY_TYPES))}>Reset</button>
+        )}
+      </div>
+    </div>
+  )
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      {/* Sub-navigation Pill */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl border border-hairline surface-card p-1 text-xs">
-          {[
-            { id: "all", label: "All Observatory" },
-            { id: "graph", label: `Knowledge Graph (${nodes.length})` },
-            { id: "cards", label: `Mental Model Cards (${cards.length})` },
-            { id: "loops", label: `Open Loops & Handoffs (${openLoops.length})` },
-          ].map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setSection(t.id as typeof section)}
-              className={`rounded-lg px-3 py-1.5 font-medium transition ${
-                section === t.id
-                  ? "bg-indigo-500/15 text-indigo-600 dark:text-indigo-300"
-                  : "text-secondary hover:text-primary"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Interactive SVG Knowledge Graph */}
-      {(section === "all" || section === "graph") && (
-        <section className="surface-card overflow-hidden rounded-2xl">
-          {/* Graph Controls Header */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-4 py-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
-                <input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Highlight entity..."
-                  className="w-44 rounded-lg border border-hairline surface-elevated py-1 pr-2.5 pl-8 text-xs text-primary placeholder:text-muted focus:border-indigo-500/50 focus:outline-none"
-                />
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {ENTITY_TYPES.map((t) => {
-                  const on = enabledTypes.has(t)
-                  return (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => toggleType(t)}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium capitalize transition ${
-                        on
-                          ? "border-strong surface-elevated text-primary"
-                          : "border-hairline text-muted opacity-45 hover:opacity-80"
-                      }`}
-                    >
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: ENTITY_HEX[t] }}
-                      />
-                      {t}
-                    </button>
-                  )
-                })}
-              </div>
+    <div className="network animate-fade-in">
+      <nav className="view-tabs" aria-label="Knowledge views">
+        {(
+          [
+            ["graph", "Map", null],
+            ["index", "Entities", nodes.length],
+            ["cards", "Summaries", cards.length],
+            ["loops", "Handoffs", openLoops.length],
+          ] as const
+        ).map(([id, label, count]) => (
+          <button key={id} onClick={() => setSection(id)} aria-current={section === id ? "page" : undefined}>
+            {label}
+            {count !== null && <span>{count}</span>}
+          </button>
+        ))}
+      </nav>
+      {loading ? (
+        <p className="empty-copy">Loading graph…</p>
+      ) : (
+        <>
+          {(section === "graph" || section === "index") && controls}
+          {section === "index" && (
+            <div className="entity-list">
+              {matches.length === 0 && <p className="empty-copy">No matching entities</p>}
+              {matches.map((n) => (
+                <button key={n.id} onClick={() => pick(n.id)}>
+                  <i className="key-dot" style={{ background: ENTITY_HEX[n.type] }} />
+                  <strong>{n.name}</strong>
+                  <span>{n.type}</span>
+                  <span>
+                    {n.mention_count} {n.mention_count === 1 ? "mention" : "mentions"}
+                  </span>
+                  <ArrowRight size={14} />
+                </button>
+              ))}
             </div>
-
-            <div className="flex items-center gap-1.5">
-              <span className="mr-1 w-10 text-right font-mono text-[11px] text-muted tabular-nums">
-                {Math.round(view.k * 100)}%
-              </span>
-              <button
-                type="button"
-                onClick={() => zoomBy(1.2)}
-                disabled={view.k >= MAX_ZOOM}
-                title="Zoom in"
-                aria-label="Zoom in"
-                className="rounded-lg border border-hairline surface-elevated p-1.5 text-secondary hover:text-primary disabled:opacity-40"
-              >
-                <ZoomIn className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => zoomBy(1 / 1.2)}
-                disabled={view.k <= MIN_ZOOM}
-                title="Zoom out"
-                aria-label="Zoom out"
-                className="rounded-lg border border-hairline surface-elevated p-1.5 text-secondary hover:text-primary disabled:opacity-40"
-              >
-                <ZoomOut className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setView(IDENTITY_VIEW)}
-                title="Reset view"
-                aria-label="Reset view"
-                className="rounded-lg border border-hairline surface-elevated p-1.5 text-secondary hover:text-primary"
-              >
-                <Maximize2 className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Graph Canvas + Right Inspector */}
-          <div className="grid grid-cols-1 lg:grid-cols-12">
-            <div className="relative h-[490px] overflow-hidden lg:col-span-8 bg-[radial-gradient(circle_at_1px_1px,rgba(148,163,184,0.14)_1px,transparent_0)] [background-size:22px_22px]">
-              {loading ? (
-                <div className="flex h-full items-center justify-center text-xs text-muted">
-                  Building entity graph...
-                </div>
-              ) : (
-                <svg
-                  ref={svgRef}
-                  viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
-                  role="group"
-                  aria-label="Knowledge graph. Drag to pan, scroll to zoom, Tab to move between entities."
-                  className={`h-full w-full touch-none select-none ${
-                    panning ? "cursor-grabbing" : "cursor-grab"
-                  }`}
-                  onPointerDown={handlePointerDown}
-                  onPointerMove={handlePointerMove}
-                  onPointerUp={endPan}
-                  onPointerCancel={endPan}
-                  onDoubleClick={(e) => {
-                    if (!(e.target as Element).closest("[data-graph-node]")) {
-                      setView(IDENTITY_VIEW)
-                    }
-                  }}
-                >
-                  <defs>
-                    <marker
-                      id="arrow-edge"
-                      viewBox="0 0 10 10"
-                      refX="9"
-                      refY="5"
-                      markerWidth="7"
-                      markerHeight="7"
-                      markerUnits="userSpaceOnUse"
-                      orient="auto"
-                    >
-                      <path d="M 0 1 L 10 5 L 0 9 z" fill="rgba(148,163,184,0.7)" />
-                    </marker>
-                    <marker
-                      id="arrow-edge-active"
-                      viewBox="0 0 10 10"
-                      refX="9"
-                      refY="5"
-                      markerWidth="9"
-                      markerHeight="9"
-                      markerUnits="userSpaceOnUse"
-                      orient="auto"
-                    >
-                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#818cf8" />
-                    </marker>
-                  </defs>
-
-                  <g transform={`translate(${view.x}, ${view.y}) scale(${view.k})`}>
-                    {/* Edges */}
-                    {edges.map((e) => {
-                      if (!visibleNodeIds.has(e.source) || !visibleNodeIds.has(e.target)) {
-                        return null
-                      }
-                      const src = nodeMap.get(e.source)
-                      const tgt = nodeMap.get(e.target)
-                      if (!src || !tgt) return null
-
-                      const isFocused =
-                        activeFocusId === e.source || activeFocusId === e.target
-                      const dimmed = Boolean(activeFocusId && !isFocused)
-                      const dx = tgt.x - src.x
-                      const dy = tgt.y - src.y
-                      const len = Math.hypot(dx, dy) || 1
-                      const ux = dx / len
-                      const uy = dy / len
-                      const x1 = src.x + ux * (src.radius + 2)
-                      const y1 = src.y + uy * (src.radius + 2)
-                      const x2 = tgt.x - ux * (tgt.radius + 3)
-                      const y2 = tgt.y - uy * (tgt.radius + 3)
-                      const mx = (x1 + x2) / 2
-                      const my = (y1 + y2) / 2
-                      const labelWidth = Math.max(44, String(e.relation).length * 6 + 14)
-
+          )}
+          {section === "graph" && (
+            <>
+              <section className="map-window">
+                <div className="map-surface" ref={surface}>
+                  {matches.length === 0 && (
+                    <div className="map-empty">
+                      {nodes.length === 0
+                        ? "No entities yet. Run consolidation to process saved memories."
+                        : "No matching entities"}
+                    </div>
+                  )}
+                  <svg
+                    ref={svgRef}
+                    width="100%"
+                    height="100%"
+                    viewBox={"0 0 " + VIEW_W + " " + VIEW_H}
+                    style={{ touchAction: "none", cursor: panning ? "grabbing" : "grab" }}
+                    onPointerDown={handlePointerDown}
+                    onPointerMove={handlePointerMove}
+                    onPointerUp={endPan}
+                    onPointerCancel={endPan}
+                    onDoubleClick={() => setView(IDENTITY_VIEW)}
+                    aria-label="Knowledge graph"
+                    role="group"
+                  >
+                    <defs>
+                      <marker
+                        id="direction"
+                        viewBox="0 0 8 8"
+                        refX="7"
+                        refY="4"
+                        markerWidth="6"
+                        markerHeight="6"
+                        orient="auto"
+                      >
+                        <path d="M0 0 8 4 0 8Z" fill="var(--text-muted)" />
+                      </marker>
+                    </defs>
+                    {visibleLinks.map((e) => {
+                      const a = nodeMap.get(e.source)!,
+                        b = nodeMap.get(e.target)!
+                      const ax = a.x * view.k + view.x,
+                        ay = a.y * view.k + view.y,
+                        bx = b.x * view.k + view.x,
+                        by = b.y * view.k + view.y
+                      const dx = bx - ax,
+                        dy = by - ay,
+                        dist = Math.hypot(dx, dy) || 1
+                      const inset = (b.radius * Math.sqrt(view.k) + 4) / dist
+                      const active = e.source === focus || e.target === focus
                       return (
-                        <g key={e.id} opacity={dimmed ? 0.16 : 1} className="transition-opacity">
-                          <line
-                            x1={x1}
-                            y1={y1}
-                            x2={x2}
-                            y2={y2}
-                            stroke={isFocused ? "#818cf8" : "rgba(148,163,184,0.34)"}
-                            strokeWidth={isFocused ? 2 : 1.2}
-                            markerEnd={
-                              isFocused
-                                ? "url(#arrow-edge-active)"
-                                : "url(#arrow-edge)"
-                            }
-                          />
-                          {isFocused && (
-                            <g transform={`translate(${mx}, ${my})`}>
-                              <rect
-                                x={-labelWidth / 2}
-                                y={-9}
-                                width={labelWidth}
-                                height={17}
-                                rx={5}
-                                fill="var(--bg-surface)"
-                                stroke="rgba(129,140,248,0.45)"
-                                strokeWidth={0.9}
-                              />
-                              <text
-                                textAnchor="middle"
-                                dy="3.5"
-                                fontSize="9.5"
-                                fontFamily="var(--font-mono)"
-                                fill="var(--text-primary)"
-                              >
-                                {e.relation}
-                              </text>
-                            </g>
-                          )}
-                        </g>
+                        <path
+                          key={e.id}
+                          d={
+                            "M" +
+                            ax +
+                            " " +
+                            ay +
+                            " Q" +
+                            ((ax + bx) / 2 - dy * 0.085) +
+                            " " +
+                            ((ay + by) / 2 + dx * 0.085) +
+                            " " +
+                            (bx - dx * inset) +
+                            " " +
+                            (by - dy * inset)
+                          }
+                          fill="none"
+                          stroke={active ? "var(--text-primary)" : "var(--text-muted)"}
+                          strokeWidth={e.shared ? 1 : 1.45}
+                          markerEnd={e.shared ? undefined : "url(#direction)"}
+                          strokeDasharray={e.shared ? "3 5" : undefined}
+                          opacity={active ? 0.92 : focus ? 0.16 : e.shared ? 0.44 : 0.72}
+                        >
+                          <title>{a.name + " · " + e.relation + " · " + b.name}</title>
+                        </path>
                       )
                     })}
-
-                    {/* Nodes */}
                     {positioned.map((n) => {
                       if (!visibleNodeIds.has(n.id)) return null
-                      const color = ENTITY_HEX[n.type]
-                      const isSelected = selectedNodeId === n.id
-                      const isMatch = matchedNodeIds ? matchedNodeIds.has(n.id) : true
-                      const isNeighbor =
-                        !activeFocusId ||
-                        activeFocusId === n.id ||
-                        edges.some(
-                          (e) =>
-                            (e.source === activeFocusId && e.target === n.id) ||
-                            (e.target === activeFocusId && e.source === n.id),
-                        )
-                      const opacity = !isMatch ? 0.18 : isNeighbor ? 1 : 0.28
-
+                      const x = n.x * view.k + view.x,
+                        y = n.y * view.k + view.y,
+                        r = n.radius * Math.sqrt(view.k)
+                      const color = ENTITY_HEX[n.type],
+                        active = focus === n.id || selectedNodeId === n.id
+                      const label = labels.get(n.id)
+                      const faded = matchedNodeIds ? !matchedNodeIds.has(n.id) : focus && !relevant.has(n.id)
                       return (
                         <g
                           key={n.id}
-                          data-graph-node="true"
+                          data-graph-node=""
                           role="button"
                           tabIndex={0}
-                          aria-label={`${n.name} (${n.type})`}
-                          aria-pressed={isSelected}
-                          transform={`translate(${n.x}, ${n.y})`}
-                          opacity={opacity}
-                          className="cursor-pointer transition-opacity focus:outline-none"
-                          onClick={() => setSelectedNodeId(n.id)}
-                          onKeyDown={(e) => handleNodeKeyDown(e, n.id)}
+                          aria-label={n.name + " (" + n.type + ")"}
+                          aria-pressed={selectedNodeId === n.id}
                           onMouseEnter={() => setHoveredNodeId(n.id)}
                           onMouseLeave={() => setHoveredNodeId(null)}
                           onFocus={() => setHoveredNodeId(n.id)}
                           onBlur={() => setHoveredNodeId(null)}
+                          onClick={() => pick(n.id)}
+                          onKeyDown={(e) => handleNodeKeyDown(e, n.id)}
+                          style={{
+                            cursor: "pointer",
+                            opacity: faded && n.id !== hoveredNodeId ? 0.5 : 1,
+                            transition: "opacity .14s",
+                          }}
                         >
-                          {isSelected && (
-                            <circle
-                              r={n.radius + 7}
-                              fill={color}
-                              fillOpacity={0.18}
-                              stroke={color}
-                              strokeWidth={1.5}
-                              strokeDasharray="3 3"
-                            />
-                          )}
+                          <title>{n.name + " · " + n.mention_count + " mentions"}</title>
+                          <circle cx={x} cy={y} r={Math.max(13, r + 5)} fill="transparent" />
                           <circle
-                            r={n.radius}
-                            fill="var(--bg-surface)"
-                            stroke={color}
-                            strokeWidth={isSelected ? 2.6 : 1.8}
+                            cx={x}
+                            cy={y}
+                            r={r + 4}
+                            fill={color}
+                            fillOpacity={active ? 0.28 : 0.13}
+                            stroke={active ? color : "none"}
                           />
-                          <circle r={n.radius - 4.5} fill={color} fillOpacity={0.22} />
-                          <text
-                            y={n.radius + 14}
-                            textAnchor="middle"
-                            fontSize="11"
-                            fontWeight={isSelected ? "600" : "500"}
-                            fill="var(--text-primary)"
-                          >
-                            {n.name}
-                          </text>
+                          <circle cx={x} cy={y} r={r} fill={color} stroke="var(--map)" strokeWidth="1.6" />
+                          {label && (
+                            <text
+                              x={label.x}
+                              y={label.y}
+                              dominantBaseline="central"
+                              textAnchor="middle"
+                              fill="var(--text-primary)"
+                              fontSize={n.mention_count > 2 ? 13 : 12}
+                              fontWeight={active || n.mention_count > 2 ? 600 : 450}
+                              stroke="var(--map)"
+                              strokeWidth="4"
+                              strokeLinejoin="round"
+                              paintOrder="stroke"
+                            >
+                              {label.text}
+                            </text>
+                          )}
                         </g>
                       )
                     })}
-                  </g>
-                </svg>
-              )}
-
-              <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg border border-hairline bg-surface/90 px-2.5 py-1 text-[11px] text-muted backdrop-blur-xs">
-                Drag to pan · Scroll to zoom · Double-click to reset · Click a node to inspect
-              </div>
-            </div>
-
-            {/* Right Entity Inspector Panel */}
-            <div className="flex flex-col border-t border-hairline bg-elevated lg:col-span-4 lg:border-t-0 lg:border-l">
-              {selectedNode ? (
-                <div className="flex h-[490px] flex-col">
-                  <div className="flex items-start justify-between gap-2 border-b border-hairline p-4">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-semibold text-primary">
-                          {selectedNode.name}
-                        </h3>
-                        <EntityTypeBadge type={selectedNode.type} />
-                      </div>
-                      <p className="mt-1.5 text-xs leading-relaxed text-secondary">
-                        {selectedNode.description}
-                      </p>
-                    </div>
+                  </svg>
+                  <div className="map-zoom">
+                    <button className="icon-btn" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.25)}>
+                      <Minus />
+                    </button>
+                    <button title="Reset zoom" onClick={() => setView(IDENTITY_VIEW)}>
+                      {Math.round(view.k * 100)}%
+                    </button>
+                    <button className="icon-btn" aria-label="Zoom in" onClick={() => zoomBy(1.25)}>
+                      <Plus />
+                    </button>
                     <button
-                      type="button"
-                      onClick={() => setSelectedNodeId(null)}
-                      aria-label="Clear entity selection"
-                      className="rounded-md p-1 text-muted hover:text-primary"
+                      className="icon-btn"
+                      aria-label="Fit graph"
+                      onClick={() => setView(IDENTITY_VIEW)}
                     >
-                      <X className="h-3.5 w-3.5" />
+                      <Maximize2 />
                     </button>
                   </div>
-
-                  <div className="flex-1 space-y-4 overflow-y-auto p-4">
-                    {/* Connected Edges */}
-                    <div>
-                      <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
-                        Connected Edges ({connectedEdges.length})
-                      </div>
-                      <div className="space-y-1.5">
-                        {connectedEdges.map((e) => {
-                          const outgoing = e.source === selectedNode.id
-                          const otherId = outgoing ? e.target : e.source
-                          const other = nodeMap.get(otherId)
-                          if (!other) return null
-                          return (
-                            <button
-                              key={e.id}
-                              type="button"
-                              onClick={() => setSelectedNodeId(other.id)}
-                              className="flex w-full items-center justify-between gap-2 rounded-lg border border-hairline surface-card px-2.5 py-2 text-left text-xs transition hover:border-indigo-500/40"
-                            >
-                              <span className="flex items-center gap-1.5 truncate">
-                                {!outgoing && (
-                                  <span className="font-medium text-primary">
-                                    {other.name}
-                                  </span>
-                                )}
-                                <code className="rounded bg-indigo-500/12 px-1.5 py-0.5 font-mono text-[10px] text-indigo-600 dark:text-indigo-300">
-                                  {e.relation}
-                                </code>
-                                {outgoing && (
-                                  <>
-                                    <ArrowRight className="h-3 w-3 text-muted" />
-                                    <span className="font-medium text-primary">
-                                      {other.name}
-                                    </span>
-                                  </>
-                                )}
-                              </span>
-                              <span
-                                className="h-2 w-2 shrink-0 rounded-full"
-                                style={{ backgroundColor: ENTITY_HEX[other.type] }}
-                              />
-                            </button>
-                          )
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Citing Memories */}
-                    <div>
-                      <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
-                        Citing Memories ({citingMemories.length})
-                      </div>
-                      {citingMemories.length === 0 ? (
-                        <p className="text-xs text-muted">
-                          No active citing memories linked directly.
-                        </p>
-                      ) : (
-                        <div className="space-y-2">
-                          {citingMemories.map((m) => (
-                            <button
-                              key={m.id}
-                              type="button"
-                              onClick={() => onJumpToMemory(m.id)}
-                              className="block w-full rounded-lg border border-hairline surface-card p-2.5 text-left transition hover:border-indigo-500/45"
-                            >
-                              <div className="flex items-center justify-between font-mono text-[10px] text-indigo-500 dark:text-indigo-400">
-                                <span>{m.id}</span>
-                                <span className="text-muted">{m.scope}</span>
-                              </div>
-                              <p className="mt-1 line-clamp-2 text-xs text-primary">
-                                {m.content}
-                              </p>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
                 </div>
-              ) : (
-                <div className="flex h-[490px] flex-col items-center justify-center p-6 text-center">
-                  <GitBranch className="h-7 w-7 text-muted" />
-                  <p className="mt-2.5 text-xs font-medium text-primary">
-                    Select any entity node
-                  </p>
-                  <p className="mt-1 text-[11px] text-muted">
-                    Inspect incoming/outgoing relationships and jump straight to citing memories.
-                  </p>
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Living Mental Model Cards */}
-      {(section === "all" || section === "cards") && (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <BookOpen className="h-4 w-4 text-indigo-400" />
-              <h2 className="text-sm font-semibold text-primary">
-                Living Mental Model Cards
-              </h2>
-            </div>
-            <span className="text-xs text-muted">
-              Click any cited memory pill to inspect provenance in Explorer
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            {cards.map((card) => {
-              const refreshing = refreshingCardId === card.id
-              return (
-                <article
-                  key={card.id}
-                  className="surface-card flex flex-col justify-between rounded-2xl p-5"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-hairline surface-elevated text-indigo-400">
-                          {card.card_type === "user_profile" ? (
-                            <UserCircle2 className="h-4 w-4" />
-                          ) : (
-                            <FolderGit2 className="h-4 w-4" />
-                          )}
-                        </div>
-                        <div>
-                          <h3 className="text-[13.5px] font-semibold text-primary leading-snug">
-                            {card.title}
-                          </h3>
-                          {card.subtitle && (
-                            <p className="text-[11px] text-muted">{card.subtitle}</p>
-                          )}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        disabled={refreshing}
-                        onClick={() => void handleRefreshCard(card)}
-                        title="Refresh Mental Model Card"
-                        className="inline-flex items-center gap-1 rounded-lg border border-hairline surface-elevated px-2 py-1 text-[11px] font-medium text-secondary transition hover:border-indigo-500/40 hover:text-primary disabled:opacity-50"
-                      >
-                        <RefreshCw
-                          className={`h-3 w-3 ${refreshing ? "animate-spin" : ""}`}
-                        />
-                        Refresh
+                {selectedNode && (
+                  <aside className="entity-detail">
+                    <div className="flex items-center justify-between">
+                      <span className="type-name">
+                        <i className="key-dot" style={{ background: ENTITY_HEX[selectedNode.type] }} />
+                        {selectedNode.type}
+                      </span>
+                      <button className="icon-btn" aria-label="Close details" onClick={() => pick(null)}>
+                        <X />
                       </button>
                     </div>
-
-                    <p className="mt-3 text-xs leading-relaxed text-secondary">
-                      {card.summary}
-                    </p>
-
-                    <div className="mt-4 space-y-3.5">
-                      {card.sections.map((sec) => (
-                        <div key={sec.heading}>
-                          <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted">
-                            {sec.heading}
-                          </div>
-                          <ul className="space-y-2">
-                            {sec.bullets.map((b, idx) => (
-                              <li
-                                key={idx}
-                                className="rounded-lg border border-hairline surface-elevated p-2.5 text-xs text-primary"
-                              >
-                                <p className="leading-relaxed">{b.text}</p>
-                                {b.cited_ids.length > 0 && (
-                                  <div className="mt-1.5 flex flex-wrap gap-1">
-                                    {b.cited_ids.map((cid) => (
-                                      <button
-                                        key={cid}
-                                        type="button"
-                                        onClick={() => onJumpToMemory(cid)}
-                                        className="rounded border border-indigo-500/25 bg-indigo-500/10 px-1.5 py-0.5 font-mono text-[10px] text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/20"
-                                      >
-                                        [{cid}]
-                                      </button>
-                                    ))}
-                                  </div>
-                                )}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="mt-4 flex items-center justify-between border-t border-hairline pt-3 font-mono text-[10px] text-muted tabular-nums">
-                    <span className="inline-flex items-center gap-1">
-                      <Sparkles className="h-3 w-3 text-indigo-400" />
-                      v{card.version} · conf {Math.round(card.confidence * 100)}%
-                    </span>
-                    <span>Updated {formatRelativeTime(card.updated_at)}</span>
-                  </div>
-                </article>
-              )
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* Prospective Open Loops & Cross-Agent Handoffs Table */}
-      {(section === "all" || section === "loops") && (
-        <section className="surface-card overflow-hidden rounded-2xl">
-          <div className="flex items-center justify-between border-b border-hairline px-5 py-3.5">
-            <div className="flex items-center gap-2">
-              <Compass className="h-4 w-4 text-orange-400" />
-              <h2 className="text-sm font-semibold text-primary">
-                Prospective Open Loops & Cross-Agent Handoffs
-              </h2>
-            </div>
-            <span className="font-mono text-[11px] text-muted tabular-nums">
-              {openLoops.length} active handoffs
-            </span>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-hairline bg-elevated text-[11px] uppercase tracking-wider text-muted">
-                  <th className="px-5 py-2.5 font-semibold">Open Loop / Next Step</th>
-                  <th className="px-4 py-2.5 font-semibold">From → Handoff To</th>
-                  <th className="px-4 py-2.5 font-semibold">Trigger Paths</th>
-                  <th className="px-4 py-2.5 font-semibold">Status</th>
-                  <th className="px-4 py-2.5 font-semibold text-right">Created</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-hairline">
-                {openLoops.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-5 py-10 text-center text-muted">
-                      No prospective open loops queued across agents.
-                    </td>
-                  </tr>
-                ) : (
-                  openLoops.map((loop) => (
-                    <tr
-                      key={loop.id}
-                      tabIndex={0}
-                      onClick={() => onJumpToMemory(loop.id)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") onJumpToMemory(loop.id)
-                      }}
-                      className="cursor-pointer transition hover:bg-slate-500/[0.04] focus-visible:bg-indigo-500/[0.06] focus-visible:outline-none"
+                    <h2>{selectedNode.name}</h2>
+                    <p>{selectedNode.description}</p>
+                    {!!connectedEdges.length && <h3>Relationships · {connectedEdges.length}</h3>}
+                    {connectedEdges.map((e) => {
+                      const outgoing = e.source === selectedNode.id
+                      const other = nodeMap.get(outgoing ? e.target : e.source)
+                      if (!other) return null
+                      return (
+                        <button
+                          key={e.id}
+                          className="relation"
+                          onClick={() => {
+                            setEnabledTypes(new Set(ENTITY_TYPES))
+                            setSearch("")
+                            pick(other.id)
+                          }}
+                        >
+                          <ArrowRight size={14} style={{ transform: outgoing ? "" : "rotate(180deg)" }} />
+                          <span>{e.relation.replaceAll("_", " ")}</span>
+                          {other.name}
+                        </button>
+                      )
+                    })}
+                    <h3>Source memories · {selectedNode.cited_memory_ids.length}</h3>
+                    {selectedNode.cited_memory_ids.map((id, i) => {
+                      const memory = citingMemories.find((m) => m.id === id)
+                      return (
+                        <button className="source-note" key={id} onClick={() => onJumpToMemory(id)}>
+                          {memory?.content || "Open source " + (i + 1)}
+                          {memory && (
+                            <small>
+                              {agentDisplayName(memory.agent_kind)} · {formatRelativeTime(memory.updated_at)}
+                            </small>
+                          )}
+                        </button>
+                      )
+                    })}
+                  </aside>
+                )}
+              </section>
+              <div className="map-caption">
+                <span>
+                  {searchLower ? matches.length + " matches" : visibleNodeIds.size + " entities"} ·{" "}
+                  {directCount} relationships
+                </span>
+                <button
+                  onClick={() => setShared(!shared)}
+                  aria-pressed={shared}
+                  title="Show dashed connections between entities mentioned in the same memory"
+                >
+                  <i />
+                  Shared memories
+                </button>
+              </div>
+            </>
+          )}
+          {/* Living Mental Model Cards */}
+          {section === "cards" && (
+            <section className="space-y-3">
+              <div className="summary-grid">
+                {cards.map((card) => {
+                  const refreshing = refreshingCardId === card.id
+                  return (
+                    <article
+                      key={card.id}
+                      className="surface-card flex flex-col justify-between rounded-2xl p-5"
                     >
-                      <td className="px-5 py-3.5 max-w-md">
-                        <div className="font-medium text-primary leading-snug">
-                          {loop.content}
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2.5">
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-hairline surface-elevated text-indigo-400">
+                              {card.card_type === "user_profile" ? (
+                                <UserCircle2 className="h-4 w-4" />
+                              ) : (
+                                <FolderGit2 className="h-4 w-4" />
+                              )}
+                            </div>
+                            <div>
+                              <h3 className="text-[13.5px] font-semibold text-primary leading-snug">
+                                {card.title.replace(
+                                  /^local-([a-f0-9]{4})[a-f0-9]{12,}$/i,
+                                  "Local project · $1",
+                                )}
+                              </h3>
+                              {card.subtitle && <p className="text-[11px] text-muted">{card.subtitle}</p>}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={refreshing}
+                            onClick={() => void handleRefreshCard(card)}
+                            title="Refresh Mental Model Card"
+                            className="inline-flex items-center gap-1 rounded-lg border border-hairline surface-elevated px-2 py-1 text-[11px] font-medium text-secondary transition hover:border-indigo-500/40 hover:text-primary disabled:opacity-50"
+                          >
+                            <RefreshCw className={`h-3 w-3 ${refreshing ? "animate-spin" : ""}`} />
+                            Refresh
+                          </button>
                         </div>
-                        <div className="mt-0.5 text-[11px] text-muted">
-                          {loop.project_name ?? "Global"} ·{" "}
-                          <span className="font-mono">{loop.id}</span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
-                          <AgentBadge agent={loop.agent_kind} />
-                          <ArrowRight className="h-3 w-3 text-muted" />
-                          <AgentBadge agent={loop.handoff_to ?? "any"} />
-                        </div>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <div className="flex flex-wrap gap-1">
-                          {(loop.trigger_paths ?? []).map((p) => (
-                            <code
-                              key={p}
-                              className="rounded border border-hairline surface-elevated px-1.5 py-0.5 font-mono text-[10px] text-secondary"
-                            >
-                              {p}
-                            </code>
+
+                        <p className="mt-3 text-xs leading-relaxed text-secondary">{card.summary}</p>
+
+                        <div className="mt-4 space-y-3.5">
+                          {card.sections.map((sec) => (
+                            <div key={sec.heading}>
+                              <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted">
+                                {sec.heading}
+                              </div>
+                              <ul className="space-y-2">
+                                {sec.bullets.map((b, idx) => (
+                                  <li
+                                    key={idx}
+                                    className="rounded-lg border border-hairline surface-elevated p-2.5 text-xs text-primary"
+                                  >
+                                    <p className="leading-relaxed">{b.text}</p>
+                                    {b.cited_ids.length > 0 && (
+                                      <div className="mt-1.5 flex flex-wrap gap-1">
+                                        {b.cited_ids.map((cid, idx) => (
+                                          <button
+                                            key={cid}
+                                            type="button"
+                                            onClick={() => onJumpToMemory(cid)}
+                                            className="rounded border border-indigo-500/25 bg-indigo-500/10 px-1.5 py-0.5 font-mono text-[10px] text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/20"
+                                          >
+                                            Source {idx + 1}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
                           ))}
                         </div>
-                      </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <StatusBadge status={loop.status} />
-                      </td>
-                      <td className="px-4 py-3.5 text-right font-mono text-[11px] text-muted whitespace-nowrap">
-                        {formatRelativeTime(loop.recorded_at)}
-                      </td>
+                      </div>
+
+                      <div className="mt-4 flex items-center justify-between border-t border-hairline pt-3 font-mono text-[10px] text-muted tabular-nums">
+                        <span className="inline-flex items-center gap-1">
+                          <Sparkles className="h-3 w-3 text-indigo-400" />v{card.version} · conf{" "}
+                          {Math.round(card.confidence * 100)}%
+                        </span>
+                        <span>Updated {formatRelativeTime(card.updated_at)}</span>
+                      </div>
+                    </article>
+                  )
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* Open handoffs Table */}
+          {section === "loops" && (
+            <section className="surface-card overflow-hidden rounded-2xl">
+              <div className="flex items-center justify-between border-b border-hairline px-5 py-3.5">
+                <div className="flex items-center gap-2">
+                  <Compass className="h-4 w-4 text-orange-400" />
+                  <h2 className="text-sm font-semibold text-primary">
+                    Prospective Open Loops & Cross-Agent Handoffs
+                  </h2>
+                </div>
+                <span className="font-mono text-[11px] text-muted tabular-nums">
+                  {openLoops.length} active handoffs
+                </span>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-hairline bg-elevated text-[11px] uppercase tracking-wider text-muted">
+                      <th className="px-5 py-2.5 font-semibold">Open Loop / Next Step</th>
+                      <th className="px-4 py-2.5 font-semibold">From → Handoff To</th>
+                      <th className="px-4 py-2.5 font-semibold">Trigger Paths</th>
+                      <th className="px-4 py-2.5 font-semibold">Status</th>
+                      <th className="px-4 py-2.5 font-semibold text-right">Created</th>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
+                  </thead>
+                  <tbody className="divide-y divide-hairline">
+                    {openLoops.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="px-5 py-10 text-center text-muted">
+                          No prospective open loops queued across agents.
+                        </td>
+                      </tr>
+                    ) : (
+                      openLoops.map((loop) => (
+                        <tr
+                          key={loop.id}
+                          tabIndex={0}
+                          onClick={() => onJumpToMemory(loop.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") onJumpToMemory(loop.id)
+                          }}
+                          className="cursor-pointer transition hover:bg-slate-500/[0.04] focus-visible:bg-indigo-500/[0.06] focus-visible:outline-none"
+                        >
+                          <td className="px-5 py-3.5 max-w-md">
+                            <div className="font-medium text-primary leading-snug">{loop.content}</div>
+                            <div className="mt-0.5 text-[11px] text-muted">
+                              {loop.project_name ?? "Global"}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3.5 whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5">
+                              <AgentBadge agent={loop.agent_kind} />
+                              <ArrowRight className="h-3 w-3 text-muted" />
+                              <AgentBadge agent={loop.handoff_to ?? "any"} />
+                            </div>
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <div className="flex flex-wrap gap-1">
+                              {(loop.trigger_paths ?? []).map((p) => (
+                                <code
+                                  key={p}
+                                  className="rounded border border-hairline surface-elevated px-1.5 py-0.5 font-mono text-[10px] text-secondary"
+                                >
+                                  {p}
+                                </code>
+                              ))}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3.5 whitespace-nowrap">
+                            <StatusBadge status={loop.status} />
+                          </td>
+                          <td className="px-4 py-3.5 text-right font-mono text-[11px] text-muted whitespace-nowrap">
+                            {formatRelativeTime(loop.recorded_at)}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+        </>
       )}
     </div>
   )

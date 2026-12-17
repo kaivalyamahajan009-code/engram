@@ -1,4 +1,5 @@
-import { ArrowRight, Brain, Eye, Lock, Moon, Server, Sun } from "lucide-react"
+import { Mark } from "./AppShell"
+import { ArrowRight, Eye, Lock, Moon, Server, Sun } from "lucide-react"
 import { useState } from "react"
 import type { FormEvent } from "react"
 
@@ -41,15 +42,6 @@ export function LoginScreen({
 
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden surface-canvas px-4 py-12">
-      {/* Subtle radial glow */}
-      <div
-        className="pointer-events-none absolute -top-40 left-1/2 h-[420px] w-[680px] -translate-x-1/2 rounded-full opacity-25 blur-3xl"
-        style={{
-          background:
-            "radial-gradient(circle, rgba(99,102,241,0.45) 0%, rgba(16,185,129,0.12) 45%, transparent 72%)",
-        }}
-      />
-
       <button
         type="button"
         onClick={onToggleTheme}
@@ -60,45 +52,21 @@ export function LoginScreen({
       </button>
 
       <div className="relative z-10 w-full max-w-[400px] animate-modal-in">
-        <div className="mb-6 flex flex-col items-center text-center">
-          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-indigo-500/30 bg-indigo-500/12 text-indigo-500 dark:text-indigo-400 shadow-lg shadow-indigo-500/10">
-            <Brain className="h-5 w-5" />
-          </div>
-          <h1 className="text-xl font-semibold tracking-tight text-primary">
-            Engram MCP
-          </h1>
-          <p className="mt-1 text-[13px] text-secondary">
-            Cross-agent memory observatory & control plane
-          </p>
-        </div>
-
-        <div className="surface-card rounded-2xl p-6 shadow-2xl shadow-black/20">
-          <div className="mb-5 flex items-center justify-between rounded-lg border border-hairline surface-elevated px-3 py-2 text-xs">
-            <span className="inline-flex items-center gap-2 text-secondary">
-              <Server className="h-3.5 w-3.5 text-muted" />
-              Engram Server Status
-            </span>
-            <span
-              className={`inline-flex items-center gap-1.5 font-medium ${
-                serverOnline ? "text-emerald-500" : "text-amber-500"
-              }`}
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  serverOnline ? "bg-emerald-500" : "bg-amber-500"
-                }`}
-              />
-              {serverOnline ? "Reachable (Auth Required)" : "Standalone / Offline"}
+        <div className="brand mb-9"><Mark/>Engram</div>
+        <div>
+          <div className="mb-6 flex items-center justify-between">
+            <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
+            <span className="flex items-center gap-2 text-xs text-muted">
+              <Server size={14}/>{serverOnline ? "Online" : "Offline"}
             </span>
           </div>
-
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label
                 htmlFor="cortex-admin-password"
                 className="mb-1.5 block text-xs font-medium text-secondary"
               >
-                Admin Password
+                Admin password
               </label>
               <div className="relative">
                 <Lock className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
@@ -108,7 +76,7 @@ export function LoginScreen({
                   autoFocus
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter CORTEX_ADMIN_PASSWORD"
+                  placeholder="Enter password"
                   className="w-full rounded-lg border border-hairline surface-elevated py-2 pr-3 pl-9 text-sm text-primary placeholder:text-muted focus:border-indigo-500/60 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                 />
               </div>
@@ -125,7 +93,7 @@ export function LoginScreen({
               disabled={submitting || !password.trim()}
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {submitting ? "Signing in..." : "Sign in to Live Server"}
+              {submitting ? "Signing in..." : "Sign in"}
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>
@@ -144,10 +112,10 @@ export function LoginScreen({
             className="flex w-full items-center justify-center gap-2 rounded-lg border border-strong surface-elevated px-4 py-2.5 text-sm font-medium text-primary transition hover:border-indigo-500/40 hover:bg-indigo-500/10"
           >
             <Eye className="h-4 w-4 text-indigo-400" />
-            Explore Interactive Preview
+            View demo
           </button>
           <p className="mt-2.5 text-center text-[11px] leading-relaxed text-muted">
-            Interactive Preview runs a full mutable simulation across Claude Code, Codex, Cursor, OpenCode, Gemini CLI, and Antigravity.
+            Demo changes stay in this tab.
           </p>
         </div>
       </div>

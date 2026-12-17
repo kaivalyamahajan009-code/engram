@@ -92,7 +92,7 @@ function DashboardApp() {
     } catch (err) {
       const message = err instanceof Error ? err.message : "Unknown error"
       setOverviewError(message)
-      pushToast("Failed to sync observatory state", {
+      pushToast("Could not update dashboard", {
         kind: "error",
         description: message,
       })
@@ -201,7 +201,7 @@ function DashboardApp() {
     setConsolidating(true)
     try {
       const res = await api.triggerConsolidation()
-      pushToast("Sleep consolidation pass complete", {
+      pushToast("Consolidation complete", {
         kind: "success",
         description: `Compressed ${res.compressed_episodes} episodes · updated ${res.decayed_records} FSRS records in ${res.duration_ms}ms.`,
       })
