@@ -4,6 +4,10 @@
 
 Engram is a self-hosted memory server with a web dashboard. Connect your agents through the Model Context Protocol (MCP), and they can save decisions, look up earlier work, remember your preferences, and leave tasks for the next session. Each agent gets its own access token. PostgreSQL stores the memories, so they survive a closed terminal or a switch between tools.
 
+![Engram’s knowledge graph in dark mode, with 16 demo entities connected across two projects.](docs/dashboard-graph.png)
+
+*The [dashboard](#dashboard) with built-in demo data. Select a project to see its dependencies and the memories that mention it.*
+
 For example, you and Claude Code decide that an import job should retry once because its upstream feed sometimes stalls. Claude saves the decision and leaves a reminder to test the timeout path. The next day, you open the repository in Codex. Engram can supply the reason for the retry, the relevant project notes, and the unfinished test.
 
 | What you want to remember | What Engram does with it |
@@ -15,13 +19,13 @@ For example, you and Claude Code decide that an import job should retry once bec
 | “Keep important lessons available.” | Uses importance, trust, recency and feedback to rank memories. |
 | “Show me what my agents know.” | Provides a dashboard for inspecting records, reviewing proposals, browsing relationships and deleting memories. |
 
-Jump to [architecture](#architecture), [memory and recall](#how-recall-works), [the dashboard](#the-observatory-dashboard), or [setup](#run-engram-locally).
+Jump to [architecture](#architecture), [memory and recall](#how-recall-works), [the dashboard](#dashboard), or [setup](#run-engram-locally).
 
 ## Architecture
 
 ![Engram architecture showing coding clients, the dashboard, authentication and policy, memory operations, the background worker, PostgreSQL and optional model calls.](docs/architecture.png)
 
-The server exposes an MCP endpoint at `/mcp` and serves the **Observatory** dashboard at `/app/`. Agents use five core tools. The dashboard uses an authenticated administration API. Both operate on the same records through the memory store.
+Agents call five core tools through `/mcp`. The web dashboard at `/app/` uses the admin API under `/api/v1`. Both read and update the same records, so you can inspect a decision in the browser as soon as an agent saves it.
 
 The repository includes setup snippets for Claude Code, Codex, Cursor, OpenCode, Gemini CLI and Antigravity. A stdio bridge is also available for clients that need a local process to reach the HTTP server. Shared memory depends on clients calling the tools or running a configured hook. The setup screen includes suggested agent instructions for session start, recall, saving and wrap-up.
 
@@ -148,19 +152,20 @@ Consolidation can move fading records into dormant or archived status. Pins and 
 
 ## Relationships and background consolidation
 
-![Illustrative knowledge graph connecting an import job, its upstream feed, a timeout, a retry decision and a follow-up test.](docs/knowledge-graph.png)
+Engram builds its graph from **saved memories**. An agent or hook has to save a record first. The worker can then extract people, projects, tools, services, decisions and concepts from the text. It does not read your chat history.
 
-An entity graph connects people, projects, tools, services and concepts mentioned in memories. Relationships retain links to their source memories. For example, a question about an upstream feed can reach the import job and the decision that describes its retry policy. The graph above illustrates that structure using the import example.
+![The worker embeds the import decision, extracts relationships and links them to the source. A failed extraction retries with the existing vector.](docs/knowledge-graph.png)
 
-The background worker runs every 30 minutes by default. Each pass performs the following work.
+The worker runs every 30 minutes by default. You can also start a pass from **Overview → Consolidation → Run now**.
 
-1. Embed new records when a model API key and budget are available.
-2. Consolidate exact duplicates, update dormant/archive status, detect conflicting values for the same structured fact, and link mentions of existing entities.
-3. Extract entities and relationships from a bounded batch of freshly embedded records.
-4. Rebuild project briefing and user-profile cards from active records. Optional model calls summarize their cited bullets.
-5. Process pending Markdown vault exports when vault sync is enabled.
+1. **Embed new memories.** With a configured model API and available budget, the worker stores vectors for semantic search.
+2. **Consolidate records.** It merges exact duplicates, checks for conflicts, updates dormant and archived records, and links mentions of known entities.
+3. **Extract relationships.** Each pass picks up to 16 active, visible memories that have embeddings and still need extraction, oldest first. Each model call handles up to four records from the same workspace and project. Engram saves the links and records completion for that version of the text.
+4. **Refresh summaries.** The worker builds project and user cards from cited memories. A model can summarize the bullets. If Markdown sync is enabled, the worker also processes pending exports.
 
-The data consolidation pass and basic card rebuilds work locally. Model calls use `text-embedding-3-small` for embeddings, `gpt-5-nano` for extraction and card summaries, and `gpt-5-mini` for explicit synthesis by default. Requests reserve estimated cost and tokens before execution, then settle usage afterward. The default daily estimated-cost cap is `$0.50`, with a separate token cap. [Worker](packages/server/src/worker.ts) · [Model client and usage accounting](packages/server/src/llm.ts)
+**Why can a memory show up in search before it appears on the map?** Embedding and extraction finish separately. If extraction fails, a later pass retries it using the existing embedding. If the model returns a valid result with no entities, that version is complete and adds no nodes.
+
+Consolidation and basic cards work without a model. For model calls, Engram checks the daily cost and token limits before sending a request, then records actual usage. The default estimated cost limit is `$0.50` per day. [Worker](packages/server/src/worker.ts) · [Usage accounting](packages/server/src/llm.ts)
 
 ## Review, history and forgetting
 
@@ -172,20 +177,33 @@ The data consolidation pass and basic card rebuilds work locally. Model calls us
 
 Authentication uses per-install bearer tokens, while signed context handles bind requests to a caller and project. PostgreSQL enforces row-level policies under the runtime role. The kernel also applies secret-pattern redaction and instruction detection to incoming memories. These controls sit alongside human review and visible provenance. [Security kernel](packages/kernel/src/security.ts) · [Database policies](packages/db/migrations/002_rls.sql)
 
-## The Observatory dashboard
+## Dashboard
 
-The dashboard provides six views over the same memory service used by the agents.
+Open `/app/` and choose **View demo** to try the examples below with sample data in your browser. Choose **Sign in** to inspect your own server. All four screenshots use the demo.
 
-| View | What you can do |
-| --- | --- |
-| Overview | Inspect memory activity, usage, pending work and consolidation results. |
-| Review & Conflicts | Approve or reject proposals and resolve competing records. |
-| Memory Explorer | Search and filter records, inspect details, correct content and explore history. |
-| Graph & Cards | Browse entity relationships and read project or user briefing cards with cited memories. |
-| Agents & Setup | Mint tokens, constrain access, revoke or quarantine an installation, and copy client configurations. |
-| Forget & Audit | Preview and execute forgetting, inspect the deletion ledger, replay suppressions and adjust settings. |
+### See what your agents did
 
-The login page also has an **Interactive Preview** backed by browser sample data. **Sign in to Live Server** connects the dashboard to the running Engram service.
+**Overview** shows recent saves and recalls, connected agents, pending reviews and the last consolidation run. In this example you can see when Claude Code left a handoff and when Cursor last queried the project.
+
+![Overview in light mode showing recent agent activity, pending reviews, usage by agent and the last consolidation run.](docs/dashboard-overview.png)
+
+### Follow a relationship to its source
+
+Open **Knowledge graph → Map** and select **Nexus Gateway**. The detail panel lists Redis as a dependency. Open the first entry under **Source memories** to read what Cursor saved about the gateway’s rate limiter.
+
+![Nexus Gateway selected in the graph, with its relationship to Redis and the source memory visible in the side panel.](docs/dashboard-entity.png)
+
+Solid arrows show stored relationships. Dashed lines connect entities mentioned in the same memory. Toggle **Shared Memories** to hide those lines. The **Entities** tab lists the nodes, **Summaries** collects the project and user cards, and **Handoffs** shows unfinished work.
+
+### Check conflicting memories
+
+Search for `Nexus` in **Memories**. Cursor recorded AWS Fargate as the staging target. Claude Code reported a move to Fly.io. Both entries are marked **conflicted**. Open either record to inspect its history, then use **Review queue** to resolve the disagreement.
+
+![A search for Nexus showing five memories, including conflicting staging targets from Cursor and Claude Code.](docs/dashboard-memories.png)
+
+Use **Filters** to narrow the list by scope, tier, kind, status or agent. **Show memories as of** lets you inspect an earlier point in time.
+
+Under **Agents & setup** you can issue or revoke tokens, limit access and copy client configurations. **Data & settings** lets you preview a deletion, inspect the deletion ledger and adjust runtime settings.
 
 ## Run Engram locally
 
@@ -202,11 +220,11 @@ $env:CORTEX_ADMIN_PASSWORD = "local-preview"
 bun run dev:server
 ```
 
-Open `http://127.0.0.1:8787/app/`, enter `local-preview`, and choose **Sign in to Live Server**.
+Open `http://127.0.0.1:8787/app/`, enter `local-preview`, and choose **Sign in**.
 
 ### Connect your agents
 
-1. Open **Agents & Setup** and mint a separate token for each client. Give the clients access to the same workspace.
+1. Open **Agents & setup** and mint a separate token for each client. Give the clients access to the same workspace.
 2. Copy the generated configuration into that client's MCP settings. For local use, the endpoint is `http://127.0.0.1:8787/mcp`.
 3. Add the suggested session instructions so the agent knows when to call Engram. Reopen or reload the client as needed to load its MCP configuration.
 4. Open the same repository in two clients. Ask the first to save the import retry decision from the example, then ask the second to recall it using Engram.
@@ -239,6 +257,15 @@ The database guide covers the included Supabase setup. The deployment script pro
 | Markdown vault projection | Enable `CORTEX_VAULT_SYNC_ENABLED` and choose a local directory. The optional Git publisher replaces its dedicated projection branch with a fresh snapshot on each publish. |
 | Public OAuth integration | Supply an external issuer, audience and JWKS URL. The server validates bearer JWTs and serves resource metadata. |
 
+To use GPT-6 Luna for both graph extraction and card summaries, set these values in the server environment alongside `OPENAI_API_KEY`.
+
+```dotenv
+CORTEX_EXTRACTION_MODEL=gpt-6-luna
+CORTEX_LLM_MODEL=gpt-6-luna
+```
+
+If you leave `CORTEX_EXTRACTION_MODEL` unset, extraction uses the fast model configured for summaries. Embeddings and explicit synthesis have separate settings in [`.env.example`](.env.example).
+
 ## Development
 
 ```powershell
@@ -249,4 +276,7 @@ bun run build
 
 The test suite exercises the kernel, both store implementations, MCP transport, admin endpoints and worker behavior. PostgreSQL contract tests use PGlite.
 
-The README figures are generated by `docs/render_diagrams.py`. To edit them, install Python with Pillow and matplotlib, keep Bun on `PATH`, and run `python docs/render_diagrams.py`. The memory charts call the kernel functions directly so their values track the implementation. [Diagram source](docs/render_diagrams.py)
+### Refresh the README images
+
+- **Diagrams and charts.** Install Pillow and matplotlib, keep Bun on `PATH`, then run [`python docs/render_diagrams.py`](docs/render_diagrams.py). The charts use the kernel’s own memory formulas.
+- **Dashboard screenshots.** Build with `bun run build:dashboard`. With Node.js, `playwright-core` and Chromium available, run [`node docs/capture_dashboard.cjs`](docs/capture_dashboard.cjs). Set `CHROME_PATH` to your browser executable if you use a system install. The script serves the build inside an isolated browser context and blocks network requests to keep live data out of the screenshots.

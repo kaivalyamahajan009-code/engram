@@ -96,45 +96,37 @@ class Diagram:
         self.image.save(OUT / name, optimize=True)
 
 
+RUST = "#A23F1D"
+PEACH = "#FAE8DB"
+
+
 def architecture():
-    d = Diagram(1010, "One memory service across your tools", "Each client has its own identity. Authorized agents share the same stored memories.")
-    d.node(40, 140, 720, 126, "Coding agents", [
-        "Claude Code  ·  Codex  ·  Cursor  ·  OpenCode",
-        "Gemini CLI  ·  Antigravity  ·  other MCP clients",
-    ])
-    d.node(800, 140, 360, 126, "Observatory", ["Browser dashboard", "Review, explore and administer"], CHARCOAL)
-    d.path([(400, 266), (400, 332)], ACCENT)
-    d.text(420, 284, "POST /mcp", 21, ACCENT)
-    d.path([(980, 266), (980, 332)], CHARCOAL)
-    d.text(997, 284, "/api/v1", 21, CHARCOAL)
-    d.node(40, 332, 1120, 120, "Authentication and memory policy", [
-        "Bearer tokens / admin sessions  →  signed context  →  workspace and project scope",
-    ], SECONDARY)
-    d.path([(390, 452), (390, 502)], SECONDARY)
-    d.node(40, 502, 700, 170, "Memory operations", [
-        "Context  ·  Recall  ·  Save  ·  Wrap  ·  Revise",
-        "Search fusion, history, review and deletion",
-        "Bun + Hono  /  @cortex/server + @cortex/db",
-    ])
-    d.node(800, 502, 360, 170, "Background worker", [
-        "Periodic consolidation",
-        "Embeddings and entity links",
-        "Briefing cards and vault sync",
-    ], SLATE)
-    d.path([(390, 672), (390, 806)], ACCENT)
-    d.text(410, 735, "Scoped transactions", 21, ACCENT)
-    d.path([(900, 672), (900, 716), (700, 716), (700, 806)], SLATE)
-    d.path([(1060, 672), (1060, 806)], SLATE, dashed=True)
-    d.text(1080, 755, "Optional", 18, SLATE)
-    d.node(40, 806, 700, 154, "PostgreSQL + pgvector", [
-        "Memories, sources, versions, entities and relationships",
-        "Row-level security  ·  review queue  ·  deletion ledger",
+    d = Diagram(768, "How Engram shares memory", "Agents and the dashboard use different credentials to reach the same records.")
+    for x, heading, endpoint, title, auth, actions in [
+        (40, "Coding agents", "POST /mcp", "MCP tools", "Agent token and signed project context", "Recall, save, revise and hand off work"),
+        (620, "Dashboard", "/app/", "Admin API   /api/v1", "Authenticated browser session", "Review changes and delete records"),
+    ]:
+        d.box(x, 144, 540, 74, CHARCOAL, CHARCOAL)
+        d.text(x + 24, 166, heading, 26, CARD, True)
+        d.text(x + 370, 169, endpoint, 21, PEACH, True)
+        d.path([(x + 270, 218), (x + 270, 262)], CHARCOAL)
+        d.node(x, 262, 540, 132, title, [auth, actions], CHARCOAL)
+        d.path([(x + 270, 394), (x + 270, 442)], CHARCOAL)
+    d.box(40, 442, 1120, 102, RUST, PEACH)
+    d.text(66, 478, "PostgreSQL + pgvector", 27, RUST, True)
+    d.path([(409, 461), (409, 525)], RUST, arrow=False)
+    d.text(440, 463, "Memories, versions, evidence and graph links", 23, INK, True)
+    d.text(440, 500, "Row-level policies limit which records each caller can read.", 21, MUTED)
+    d.path([(310, 544), (310, 602)], CHARCOAL)
+    d.path([(343, 602), (343, 544)], CHARCOAL)
+    d.node(40, 602, 540, 132, "Background worker", [
+        "Consolidates records, links entities and", "refreshes summaries on a schedule.",
     ], CHARCOAL)
-    d.node(800, 806, 360, 154, "OpenAI API", [
-        "Embeddings and summaries",
-        "Budgeted model calls",
-    ], SLATE)
-    d.text(40, 975, "Recall can also request embeddings and an explicit synthesized answer through the same model client.", 19, MUTED)
+    d.path([(580, 668), (704, 668)], RUST, dashed=True)
+    d.text(642, 634, "optional", 19, RUST, True, center=True)
+    d.node(704, 602, 456, 132, "Model API", [
+        "Embeddings, extraction and", "summaries within the daily budget",
+    ], RUST)
     d.save("architecture.png")
 
 
@@ -200,23 +192,37 @@ def retrieval():
 
 
 def knowledge_graph():
-    d = Diagram(650, "Remember relationships as well as sentences", "Illustrative entity graph for an import pipeline. Every relationship can cite a stored memory.")
-    d.node(40, 300, 300, 102, "Import job", ["Project component"], ACCENT)
-    d.node(475, 150, 290, 102, "Upstream feed", ["External service"], CHARCOAL)
-    d.node(475, 450, 290, 102, "Retry policy", ["Saved decision"], SECONDARY)
-    d.node(900, 150, 260, 102, "Timeout", ["Failure mode"], SLATE)
-    d.node(900, 450, 260, 102, "Timeout test", ["Open task"], ACCENT)
-    d.path([(340, 326), (407, 326), (407, 201), (475, 201)], ACCENT)
-    d.text(275, 271, "depends_on", 19, ACCENT)
-    d.path([(340, 376), (407, 376), (407, 501), (475, 501)], SECONDARY)
-    d.text(361, 421, "uses", 20, SECONDARY)
-    d.path([(765, 201), (900, 201)], CHARCOAL)
-    d.text(832, 164, "causes", 20, CHARCOAL, center=True)
-    d.path([(765, 501), (900, 501)], ACCENT)
-    d.text(832, 464, "informs", 20, ACCENT, center=True)
-    d.path([(620, 252), (620, 450)], SECONDARY)
-    d.text(641, 337, "motivates", 21, SECONDARY)
-    d.text(40, 598, "Graph recall starts from named entities, follows up to two edges, then returns the linked memories.", 22, MUTED)
+    d = Diagram(715, "From a saved decision to a graph", "Example memory     “The import job depends on the upstream feed and retries once after a timeout.”")
+    stages = [
+        ("01", "Embed", "Store a vector for", "the saved text."),
+        ("02", "Extract", "Identify entities and", "how they relate."),
+        ("03", "Link", "Save the links and mark", "this version complete."),
+    ]
+    for i, (number, title, first, second) in enumerate(stages):
+        x = 40 + i * 390
+        d.box(x, 150, 340, 148, CHARCOAL)
+        d.text(x + 23, 172, number, 24, RUST, True)
+        d.text(x + 72, 168, title, 28, INK, True)
+        d.text(x + 23, 218, first, 22, MUTED)
+        d.text(x + 23, 250, second, 22, MUTED)
+        if i < 2:
+            d.path([(x + 340, 224), (x + 390, 224)], CHARCOAL)
+    d.path([(669, 298), (669, 367), (531, 367), (531, 298)], RUST, dashed=True)
+    d.text(40, 340, "If the model call fails", 23, RUST, True)
+    d.text(40, 377, "Keep the vector. Retry extraction later.", 21, MUTED)
+    d.text(820, 340, "If no entities are found", 23, INK, True)
+    d.text(820, 377, "A valid empty result is complete.", 21, MUTED)
+    d.path([(40, 446), (1160, 446)], BORDER, arrow=False)
+    d.text(40, 477, "One possible result", 23, INK, True)
+    for x, title in [(40, "Upstream feed"), (470, "Import job"), (900, "One retry")]:
+        active = x == 470
+        d.box(x, 536, 260, 76, RUST if active else CHARCOAL, PEACH if active else CARD)
+        d.text(x + 130, 560, title, 24, RUST if active else INK, True, center=True)
+    d.path([(470, 574), (300, 574)], CHARCOAL)
+    d.text(385, 539, "depends on", 20, MUTED, center=True)
+    d.path([(730, 574), (900, 574)], CHARCOAL)
+    d.text(815, 539, "uses", 20, MUTED, center=True)
+    d.text(40, 656, "Select the import job in the dashboard to read the memory behind these connections.", 22, MUTED)
     d.save("knowledge-graph.png")
 
 
