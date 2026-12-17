@@ -689,7 +689,11 @@ class MemoryTx implements BackendTx {
   // Memories -----------------------------------------------------------------------
 
   private rows(query: MemoryQuery): MemoryRow[] {
-    return [...this.s.memories.values()].filter((r) => this.visible(r) && matchesQuery(r, query));
+    const rows = [...this.s.memories.values()].filter((r) => this.visible(r) && matchesQuery(r, query));
+    if (!query.needsExtraction) return rows;
+    const done = new Set(this.s.events.filter((e) => e.event_type === "entities_extracted")
+      .map((e) => e.memory_id + ":" + e.payload.content_hash));
+    return rows.filter((r) => r.has_embedding && !done.has(r.id + ":" + r.content_hash));
   }
   private out(row: MemoryRow): StoredMemory {
     const { embedding: _embedding, ...rest } = row;

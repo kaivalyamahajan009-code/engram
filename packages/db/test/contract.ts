@@ -382,6 +382,25 @@ export function storeContract(setup: () => Promise<Harness>) {
     expect(claims.items.find((c) => c.id === claim.claim_id)).toMatchObject({ evidence_ids: [evidence] });
   });
 
+  test("graph extraction retries an embedded record until a valid result, including an empty one", async () => {
+    const a = await h.agent();
+    const saved = await h.store.save(a.ctx, saveInput(h.unique("op"), item({ content: "No named objects in this observation." })));
+    const memory_id = saved.results[0]!.id!;
+    const pending = async () => (await h.store.listMemoriesNeedingExtraction(TENANT, 500)).find((m) => m.id === memory_id);
+    expect(await pending()).toBeUndefined();
+    const deletion_generation = await h.store.getDeletionGeneration(TENANT);
+    await h.store.saveMemoryEmbedding(TENANT, memory_id, vector(2), deletion_generation);
+    const candidate = (await pending())!;
+    expect(candidate.id).toBe(memory_id);
+    const extraction = { content_hash: candidate.content_hash, deletion_generation };
+    expect(await status(h.store.recordEntityLinks(TENANT, {
+      memory_id, entities: [], extraction: { ...extraction, deletion_generation: deletion_generation - 1 },
+    }))).toBe(409);
+    expect(await pending()).toBeDefined();
+    await h.store.recordEntityLinks(TENANT, { memory_id, entities: [], extraction });
+    expect(await pending()).toBeUndefined();
+  });
+
   test("dashboard views: overview, entity graph, mental model cards, projects and tokens", async () => {
     const a = await h.agent();
     const memory = (await h.store.save(a.ctx, saveInput(h.unique("op"), item({ content: "Payments service talks to Stripe through the billing gateway" })))).results[0]!.id!;

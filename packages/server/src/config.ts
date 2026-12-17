@@ -34,6 +34,7 @@ export interface CortexConfig {
   openaiApiKey: string | null;
   openaiBaseUrl: string;
   llmModel: string;
+  extractionModel: string | null;
   synthesisModel: string;
   embeddingModel: string;
   embeddingDim: number;
@@ -96,6 +97,7 @@ const EnvSchema = z.object({
   OPENAI_API_KEY: text,
   OPENAI_BASE_URL: withDefault("https://api.openai.com/v1"),
   CORTEX_LLM_MODEL: withDefault("gpt-5-nano"),
+  CORTEX_EXTRACTION_MODEL: text,
   CORTEX_SYNTHESIS_MODEL: withDefault("gpt-5-mini"),
   CORTEX_EMBEDDING_MODEL: withDefault("text-embedding-3-small"),
   CORTEX_EMBEDDING_DIM: num(1024, z.number().int().positive()),
@@ -168,6 +170,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     openaiApiKey: e.OPENAI_API_KEY,
     openaiBaseUrl: e.OPENAI_BASE_URL.replace(/\/+$/, ""),
     llmModel: e.CORTEX_LLM_MODEL,
+    extractionModel: e.CORTEX_EXTRACTION_MODEL,
     synthesisModel: e.CORTEX_SYNTHESIS_MODEL,
     embeddingModel: e.CORTEX_EMBEDDING_MODEL,
     embeddingDim: e.CORTEX_EMBEDDING_DIM,

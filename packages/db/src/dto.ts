@@ -493,6 +493,7 @@ export interface EnqueueOptions {
 
 export interface EmbeddingCandidate {
   id: string;
+  content_hash: string;
   tenant_id: string;
   workspace: string;
   project_id: string | null;
@@ -514,6 +515,8 @@ export interface VaultOutboxItem {
 
 export interface EntityLinkInput {
   memory_id: string;
+  /** Worker completion is atomic with the links, including valid empty results. */
+  extraction?: { content_hash: string; deletion_generation: number };
   entities: Array<{ name: string; type: string; description?: string; aliases?: string[] }>;
   edges?: Array<{ subject: string; predicate: string; object: string; weight?: number; confidence?: number }>;
 }

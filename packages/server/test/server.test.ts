@@ -33,6 +33,7 @@ function cookieFrom(res: Response): string {
 async function createHarness(options: {
   seed?: boolean;
   openaiApiKey?: string | null;
+  extractionModel?: string;
   fetch?: typeof fetch;
   vaultLocalDir?: string;
 } = {}): Promise<Harness> {
@@ -42,6 +43,7 @@ async function createHarness(options: {
     publicUrl: "https://cortex.tailnet.ts.net",
     allowedOrigins: ["https://cortex.tailnet.ts.net"],
     openaiApiKey: options.openaiApiKey ?? null,
+    extractionModel: options.extractionModel ?? null,
     ...(options.vaultLocalDir ? { vaultLocalDir: options.vaultLocalDir, vaultSyncEnabled: true } : {}),
   });
   const store = new InMemoryStore({
@@ -884,6 +886,8 @@ describe("admin REST API", () => {
 
 describe("LLM synthesis, consolidation worker and vault projection", () => {
   test("memory_recall(mode=synthesize) and worker embed/extract respect budget and settle usage", async () => {
+    let extractionCalls = 0;
+    const models: string[] = [];
     const unitVector = Array.from({ length: 1024 }, (_, i) => (i === 0 ? 1 : 0));
     const mockFetch = (async (input: string | URL | Request, init?: RequestInit) => {
       const url = String(input);
@@ -897,10 +901,12 @@ describe("LLM synthesis, consolidation worker and vault projection", () => {
           { headers: { "Content-Type": "application/json" } },
         );
       }
-      const req = JSON.parse(String(init?.body)) as { messages: Array<{ role: string; content: string }> };
+      const req = JSON.parse(String(init?.body)) as { model: string; messages: Array<{ role: string; content: string }> };
+      models.push(req.model);
       const sys = req.messages[0]?.content ?? "";
       const user = req.messages[1]?.content ?? "";
       if (sys.includes("Extract named entities")) {
+        if (++extractionCalls === 1) return new Response("model_not_found", { status: 404 });
         const ids = [...user.matchAll(/"id":"([^"]+)"/g)].map((m) => m[1]!);
         return new Response(
           JSON.stringify({
@@ -950,7 +956,7 @@ describe("LLM synthesis, consolidation worker and vault projection", () => {
       );
     }) as typeof fetch;
 
-    const { app, store, worker, token, config } = await createHarness({ openaiApiKey: "sk-test-fake-key", fetch: mockFetch });
+    const { app, store, worker, token, config } = await createHarness({ openaiApiKey: "sk-test-fake-key", extractionModel: "gpt-6-luna", fetch: mockFetch });
     const ctxCall = await callTool(app, token, "memory_context", { git_remote: REPO_REMOTE, workspace: "personal" });
     const ctx = (ctxCall.payload.result!.structuredContent as { ctx: string }).ctx;
 
@@ -967,11 +973,19 @@ describe("LLM synthesis, consolidation worker and vault projection", () => {
     });
     const memId = ((saved.payload.result!.structuredContent as { results: Array<{ id: string }> }).results[0]!).id;
 
-    // Worker embeds, extracts entity links and refreshes cards
+    // A failed extraction must retry even after the embedding has been saved.
+    const failed = await worker.runConsolidationPass(config.defaultTenantId);
+    expect(failed.embedded).toBe(1);
+    expect(failed.entities_extracted).toBe(0);
+    expect(failed.skipped.join(" ")).toContain("HTTP 404");
     const pass = await worker.runConsolidationPass(config.defaultTenantId);
-    expect(pass.embedded).toBe(1);
+    expect(pass.embedded).toBe(0);
     expect(pass.entities_extracted).toBe(1);
     expect(pass.cards_refreshed).toBeGreaterThanOrEqual(1);
+    await worker.runConsolidationPass(config.defaultTenantId);
+    expect(extractionCalls).toBe(2);
+    expect(models.filter((model) => model === "gpt-6-luna")).toHaveLength(2);
+    expect(models).toContain(config.llmModel);
 
     // Synthesize filters out hallucinated citations
     const synth = await callTool(app, token, "memory_recall", {

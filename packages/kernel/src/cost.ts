@@ -1,4 +1,6 @@
 const usdPerMillionTokens = {
+  "gpt-6-luna": [0.10, 0.50],
+  "gpt-4o-mini": [0.15, 0.6],
   "gpt-5-nano": [0.05, 0.4],
   "gpt-5-mini": [0.25, 2],
   "text-embedding-3-small": [0.02, 0],

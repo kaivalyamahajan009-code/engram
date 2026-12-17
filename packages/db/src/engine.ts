@@ -1868,18 +1868,28 @@ export class StoreEngine {
   }
 
   async listMemoriesNeedingEmbedding(tenantId: string, limit: number): Promise<EmbeddingCandidate[]> {
+    return this.workerCandidates(tenantId, limit, "embedding");
+  }
+
+  async listMemoriesNeedingExtraction(tenantId: string, limit: number): Promise<EmbeddingCandidate[]> {
+    return this.workerCandidates(tenantId, limit, "extraction");
+  }
+
+  private async workerCandidates(tenantId: string, limit: number, stage: "embedding" | "extraction"): Promise<EmbeddingCandidate[]> {
     return this.system(tenantId, async (tx) => {
       const generation = await tx.currentGeneration();
       return (
         await tx.findMemories({
-          needsEmbedding: true,
-          statuses: ["active", "pending_review", "dormant"],
+          needsEmbedding: stage === "embedding",
+          needsExtraction: stage === "extraction",
+          statuses: stage === "embedding" ? ["active", "pending_review", "dormant"] : ["active"],
           visibleOnly: true,
           orderBy: "created_asc",
           limit: Math.min(500, Math.max(1, Math.floor(limit))),
         })
       ).map((r) => ({
         id: r.id,
+        content_hash: r.content_hash,
         tenant_id: r.tenant_id,
         workspace: r.workspace,
         project_id: r.project_id,
@@ -1906,9 +1916,13 @@ export class StoreEngine {
 
   async recordEntityLinks(tenantId: string, input: EntityLinkInput): Promise<{ entities: number; edges: number }> {
     return this.system(tenantId, async (tx) => {
+      if (input.extraction && await tx.lockGeneration() !== input.extraction.deletion_generation)
+        throw new MemoryError("Deletion generation changed", "conflict");
       const row = await this.one(tx, input.memory_id);
       if (!row) throw notFound();
       if (row.status === "forgotten") throw new MemoryError("Memory was forgotten", "forgotten");
+      if (input.extraction && (row.status !== "active" || row.visibility !== "visible" || row.content_hash !== input.extraction.content_hash))
+        throw new MemoryError("Memory changed during extraction", "conflict");
       return this.withRow(tx, row, async () => {
         const byName = new Map<string, string>();
         for (const entity of input.entities) {
@@ -1942,6 +1956,7 @@ export class StoreEngine {
           )
             edges++;
         }
+        if (input.extraction) await tx.insertEvent(row.id, "entities_extracted", { content_hash: row.content_hash });
         return { entities: byName.size, edges };
       });
     });

@@ -143,6 +143,7 @@ export interface MemoryStore {
   claimNextJob(workerId: string, tenantId?: string): Promise<Job | null>;
   completeJob(jobId: string, status: "succeeded" | "failed", error?: string, tenantId?: string): Promise<void>;
   listMemoriesNeedingEmbedding(tenantId: string, limit: number): Promise<EmbeddingCandidate[]>;
+  listMemoriesNeedingExtraction(tenantId: string, limit: number): Promise<EmbeddingCandidate[]>;
   saveMemoryEmbedding(tenantId: string, memoryId: string, embedding: number[], expectedGeneration: number): Promise<void>;
   recordEntityLinks(tenantId: string, input: EntityLinkInput): Promise<{ entities: number; edges: number }>;
   runConsolidationDataPass(tenantId: string): Promise<ConsolidationResult>;

@@ -10,8 +10,8 @@ export type LlmFailure = { ok: false; reason: "disabled" | "budget" | "error"; m
 export type LlmOutcome<T> = { ok: true; value: T; costUsd: number } | LlmFailure;
 
 export interface ChatJsonOptions<T> {
-  /** `fast` = CORTEX_LLM_MODEL (extraction, consolidation); `synthesis` = CORTEX_SYNTHESIS_MODEL. */
-  tier: "fast" | "synthesis";
+  /** Extraction can override the fast model independently of card summaries. */
+  tier: "fast" | "extraction" | "synthesis";
   system: string;
   user: string;
   schema: z.ZodType<T>;
@@ -28,7 +28,7 @@ export interface LlmClient {
 }
 
 type KnownModel = Parameters<typeof estimateOpenAICostUsd>[0];
-const KNOWN_MODELS: ReadonlySet<string> = new Set<KnownModel>(["gpt-5-nano", "gpt-5-mini", "text-embedding-3-small"]);
+const KNOWN_MODELS: ReadonlySet<string> = new Set<KnownModel>(["gpt-6-luna", "gpt-4o-mini", "gpt-5-nano", "gpt-5-mini", "text-embedding-3-small"]);
 /** Conservative USD per million tokens for models the kernel table does not price. */
 const FALLBACK_PRICE = { chat: [1.25, 10], embedding: [0.13, 0] } as const;
 const EMBED_BATCH = 64;
@@ -167,7 +167,9 @@ export function createLlmClient(deps: {
     async chatJson<T>(tenantId: string, options: ChatJsonOptions<T>): Promise<LlmOutcome<T>> {
       if (!apiKey) return { ok: false, reason: "disabled", message: "OPENAI_API_KEY is not configured" };
       const runtime = await settings(tenantId);
-      const model = options.tier === "synthesis" ? runtime.synthesis_model : runtime.llm_model;
+      const model = options.tier === "synthesis" ? runtime.synthesis_model
+        : options.tier === "extraction" ? config.extractionModel ?? runtime.llm_model
+        : runtime.llm_model;
       const maxOutput = options.maxOutputTokens ?? 800;
       const inputTokens = estimateTokens(options.system) + estimateTokens(options.user) + 16;
       return guarded(tenantId, { model, kind: "chat", inputTokens, outputTokens: maxOutput }, async () => {
@@ -179,7 +181,7 @@ export function createLlmClient(deps: {
           ],
           response_format: { type: "json_object" },
           max_completion_tokens: maxOutput,
-          ...(isReasoningModel(model) ? { reasoning_effort: "minimal" } : { temperature: 0 }),
+          ...(model.startsWith("gpt-6") ? {} : isReasoningModel(model) ? { reasoning_effort: "minimal" } : { temperature: 0 }),
         });
         const choice = ((body.choices ?? []) as Array<{ message?: { content?: string | null } }>)[0];
         const content = choice?.message?.content;

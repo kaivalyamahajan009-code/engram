@@ -110,6 +110,7 @@ export interface MemoryQuery {
   validAt?: string;
   validFrom?: { from?: string; to?: string };
   needsEmbedding?: boolean;
+  needsExtraction?: boolean;
   orderBy?: MemoryOrder;
   limit?: number;
   offset?: number;

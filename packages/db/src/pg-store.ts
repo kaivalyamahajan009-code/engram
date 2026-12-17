@@ -1,3 +1,4 @@
+// Bind pre-serialized JSON as text first. Otherwise postgres.js encodes it again as a JSON string.
 import { randomUUID } from "node:crypto";
 import { contentHash, hashedShingles, MemoryError } from "@cortex/kernel";
 import type {
@@ -207,6 +208,10 @@ function memoryWhere(q: MemoryQuery, p: Params): string {
   if (q.validFrom?.from) w.push(`m.valid_from >= ${p.add(q.validFrom.from)}::timestamptz`);
   if (q.validFrom?.to) w.push(`m.valid_from <= ${p.add(q.validFrom.to)}::timestamptz`);
   if (q.needsEmbedding) w.push("m.embedding IS NULL");
+  if (q.needsExtraction) w.push(`m.embedding IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM memory_events e WHERE e.tenant_id = m.tenant_id AND e.memory_id = m.id
+      AND e.event_type = 'entities_extracted' AND e.payload->>'content_hash' = m.content_hash
+  )`);
   return w.length ? w.join(" AND ") : "true";
 }
 
@@ -450,7 +455,7 @@ class PgTx implements BackendTx {
       );
   }
   async resolveProject(ref: string | null, keys: string[], create: ProjectCreatePlan | null) {
-    const rows = await this.q("SELECT * FROM cortex_policy.resolve_project($1, $2::text[], $3::jsonb)", [
+    const rows = await this.q("SELECT * FROM cortex_policy.resolve_project($1, $2::text[], $3::text::jsonb)", [
       ref,
       keys,
       create ? JSON.stringify(create) : null,
@@ -510,7 +515,7 @@ class PgTx implements BackendTx {
     return { response: json(row.response, null) };
   }
   async finishOperation(opId: string, response: unknown): Promise<void> {
-    await this.exec("UPDATE client_ops SET response = $3::jsonb WHERE tenant_id = $1::uuid AND client_op_id = $2", [
+    await this.exec("UPDATE client_ops SET response = $3::text::jsonb WHERE tenant_id = $1::uuid AND client_op_id = $2", [
       this.tenant,
       opId,
       JSON.stringify(response),
@@ -553,7 +558,7 @@ class PgTx implements BackendTx {
         importance, confidence, pinned, strength, stability_days, valid_from, target_scope, review_reason, expires_at,
         applies_to_agents, supersedes_id, deletion_generation, is_user_rule)
       VALUES ($1::uuid, $2::uuid, $3, $4::uuid, $5::uuid, $6::uuid, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18,
-        $19, $20::jsonb, $21, $22, $23, $24, $25, $26::timestamptz, $27, $28, $29::timestamptz, $30::text[], $31::uuid, $32, $33)`,
+        $19, $20::text::jsonb, $21, $22, $23, $24, $25, $26::timestamptz, $27, $28, $29::timestamptz, $30::text[], $31::uuid, $32, $33)`,
       [
         row.id, row.tenant_id, row.workspace, row.project_id, row.session_id, row.agent_install_id, row.agent_kind,
         row.scope_kind, row.tier, row.kind, row.status, row.trust_level, row.evidence_type, row.content, row.context,
@@ -610,7 +615,7 @@ class PgTx implements BackendTx {
     return num((await this.q("SELECT cortex_policy.current_deletion_generation()::float8 AS g"))[0]?.g ?? 0);
   }
   async isSuppressed(content: string, target: SuppressionScope): Promise<boolean> {
-    const rows = await this.q("SELECT cortex_policy.is_content_suppressed($1, $2::text[], $3::jsonb) AS s", [
+    const rows = await this.q("SELECT cortex_policy.is_content_suppressed($1, $2::text[], $3::text::jsonb) AS s", [
       contentHash(content),
       hashedShingles(content),
       JSON.stringify(target),
@@ -770,7 +775,7 @@ class PgTx implements BackendTx {
   }
   async insertEvent(memoryId: string, type: string, payload: Record<string, unknown>): Promise<void> {
     await this.exec(
-      "INSERT INTO memory_events (tenant_id, memory_id, event_type, principal_id, payload) VALUES ($1::uuid, $2::uuid, $3, $4, $5::jsonb)",
+      "INSERT INTO memory_events (tenant_id, memory_id, event_type, principal_id, payload) VALUES ($1::uuid, $2::uuid, $3, $4, $5::text::jsonb)",
       [this.tenant, memoryId, type, this.ctx.principalId, JSON.stringify(payload)],
     );
   }
@@ -879,7 +884,7 @@ class PgTx implements BackendTx {
   async insertTelemetry(row: NewTelemetry): Promise<void> {
     await this.exec(
       `INSERT INTO training_telemetry (tenant_id, task_type, input_payload, proposed_output, human_action, final_output)
-        VALUES ($1::uuid, $2, $3::jsonb, $4::jsonb, $5, $6::jsonb)`,
+        VALUES ($1::uuid, $2, $3::text::jsonb, $4::text::jsonb, $5, $6::text::jsonb)`,
       [this.tenant, row.task_type, JSON.stringify(row.input_payload), JSON.stringify(row.proposed_output), row.human_action,
         JSON.stringify(row.final_output)],
     );
@@ -991,7 +996,7 @@ class PgTx implements BackendTx {
   async saveCard(row: NewCard): Promise<void> {
     await this.exec(
       `INSERT INTO mental_models (id, tenant_id, workspace, project_id, kind, title, markdown, cited_memory_ids, card)
-        VALUES ($1::uuid, $2::uuid, $3, $4::uuid, $5, $6, $7, $8::uuid[], $9::jsonb)
+        VALUES ($1::uuid, $2::uuid, $3, $4::uuid, $5, $6, $7, $8::uuid[], $9::text::jsonb)
         ON CONFLICT (id) DO UPDATE SET workspace = EXCLUDED.workspace, project_id = EXCLUDED.project_id, kind = EXCLUDED.kind,
           title = EXCLUDED.title, markdown = EXCLUDED.markdown, cited_memory_ids = EXCLUDED.cited_memory_ids, card = EXCLUDED.card,
           version = mental_models.version + 1, refreshed_at = now()`,
@@ -1068,7 +1073,7 @@ class PgTx implements BackendTx {
   }
   async saveSettingsRow(row: SettingsRow): Promise<void> {
     await this.exec(
-      `INSERT INTO runtime_settings (tenant_id, settings, worker_state, updated_by) VALUES ($1::uuid, $2::jsonb, $3::jsonb, $4)
+      `INSERT INTO runtime_settings (tenant_id, settings, worker_state, updated_by) VALUES ($1::uuid, $2::text::jsonb, $3::text::jsonb, $4)
         ON CONFLICT (tenant_id) DO UPDATE SET settings = EXCLUDED.settings, worker_state = EXCLUDED.worker_state,
           updated_by = EXCLUDED.updated_by, updated_at = now()`,
       [this.tenant, JSON.stringify(row.settings), JSON.stringify(row.worker_state), this.ctx.principalId],
@@ -1137,7 +1142,7 @@ class PgTx implements BackendTx {
     const id = randomUUID();
     await this.exec(
       `INSERT INTO jobs (id, tenant_id, kind, payload, available_at, deletion_generation_at_enqueue)
-        VALUES ($1::uuid, $2::uuid, $3, $4::jsonb, $5::timestamptz, $6)`,
+        VALUES ($1::uuid, $2::uuid, $3, $4::text::jsonb, $5::timestamptz, $6)`,
       [id, this.tenant, row.kind, JSON.stringify(row.payload), row.available_at, row.deletion_generation_at_enqueue],
     );
     return id;
